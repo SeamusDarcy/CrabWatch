@@ -1,0 +1,8 @@
+.scratch/
+GLOSSARY.md
+GLOSSARY-MAP.md
+docs/adr/
+docs/agents/
+CLAUDE.md
+.out-of-scope/
+to-questionnaire-*.md
