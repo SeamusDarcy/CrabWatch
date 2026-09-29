@@ -66,7 +66,7 @@ def test_event_before_session_start_still_creates_the_row(tmp_path):
 def run_hook(state_dir, stdin):
     env = {**os.environ, "AGENT_TRACKER_STATE_DIR": str(state_dir)}
     return subprocess.run(
-        [sys.executable, "-m", "agent_tracker.recorder"],
+        [sys.executable, "-P", "-m", "agent_tracker.recorder"],
         input=stdin, env=env, capture_output=True, text=True, timeout=10,
     )
 

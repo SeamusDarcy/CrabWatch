@@ -1,6 +1,7 @@
 """Seam 2: install and uninstall against a temp settings file and launcher folder."""
 
 import json
+import shlex
 
 import pytest
 
@@ -44,7 +45,7 @@ def test_install_adds_async_recorder_hooks_and_keeps_existing_ones(paths):
     for event in EVENTS:
         [hook] = tracker_hooks(settings, event)
         assert hook["async"] is True
-        assert hook["command"].startswith(f"{PYTHON} -m agent_tracker.recorder")
+        assert shlex.split(hook["command"], comments=True) == [PYTHON, "-P", "-m", "agent_tracker.recorder"]
     assert "mine.sh" in commands(settings, "SessionStart")
     assert commands(settings, "PostToolUse") == ["fmt.sh"]
     assert json.loads(settings.read_text())["model"] == "opus"
@@ -69,7 +70,18 @@ def test_install_adds_app_menu_launcher(paths):
     text = launcher.read_text()
     assert launcher.name == "agent-tracker.desktop"
     assert "Name=Agent Tracker" in text
-    assert f"Exec={PYTHON} -m agent_tracker.app" in text
+    assert f'Exec="{PYTHON}" -P -m agent_tracker.app' in text
+
+
+def test_hook_and_launcher_quote_a_python_path_with_spaces(paths):
+    settings, apps = paths
+    python = "/home/me/My Tools/venv/bin/python"
+
+    install(settings, apps, python)
+
+    [hook] = tracker_hooks(settings, "Stop")
+    assert shlex.split(hook["command"], comments=True) == [python, "-P", "-m", "agent_tracker.recorder"]
+    assert f'Exec="{python}" -P -m agent_tracker.app' in (apps / "agent-tracker.desktop").read_text()
 
 
 def test_second_install_changes_nothing(paths):

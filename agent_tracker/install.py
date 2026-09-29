@@ -1,6 +1,7 @@
 """Add or remove the Tracker's Claude Code hooks and app-menu launcher."""
 
 import json
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -14,7 +15,8 @@ def install(settings_path, apps_dir, python):
     settings_path = Path(settings_path)
     settings = _load(settings_path)
     hooks = settings.setdefault("hooks", {})
-    command = f"{python} -m agent_tracker.recorder {MARKER}"
+    # -P keeps the hook's cwd (any repo) off sys.path, so a local agent_tracker/ can't shadow ours.
+    command = f"{shlex.quote(python)} -P -m agent_tracker.recorder {MARKER}"
     for event in EVENTS:
         groups = [g for g in hooks.get(event, []) if not _is_ours(g)]
         groups.append({"hooks": [{"type": "command", "command": command, "async": True}]})
@@ -29,7 +31,7 @@ def install(settings_path, apps_dir, python):
         "Type=Application\n"
         "Name=Agent Tracker\n"
         "Comment=See every Claude Code agent at a glance\n"
-        f"Exec={python} -m agent_tracker.app\n"
+        f"Exec={_desktop_quote(python)} -P -m agent_tracker.app\n"
         "Icon=utilities-system-monitor\n"
         "Categories=Development;\n"
         "StartupWMClass=agent-tracker\n"
@@ -50,6 +52,14 @@ def uninstall(settings_path, apps_dir):
     if settings_path.exists():
         _save(settings_path, settings)
     (Path(apps_dir) / LAUNCHER).unlink(missing_ok=True)
+
+
+def _desktop_quote(arg):
+    """Quote one Exec argument per the Desktop Entry spec."""
+    arg = arg.replace("\\", "\\\\\\\\")
+    for char in '"`$':
+        arg = arg.replace(char, "\\" + char)
+    return f'"{arg}"'
 
 
 def _is_ours(group):
