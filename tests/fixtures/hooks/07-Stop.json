@@ -1,0 +1,23 @@
+{
+ "session_id": "4ab33249-e799-42a9-87e4-f92bf361cbaa",
+ "transcript_path": "/home/user/.claude/projects/-home-user-Projects-demo/4ab33249-e799-42a9-87e4-f92bf361cbaa.jsonl",
+ "cwd": "/home/user/Projects/demo",
+ "prompt_id": "2ed2f343-c41c-4494-9c8b-ffdd509b84c8",
+ "permission_mode": "default",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "The Explore agent is still running, so I don't have the file count yet. I'll give you the count when its result comes back.",
+ "background_tasks": [
+  {
+   "id": "aab5886215cea38d6",
+   "type": "subagent",
+   "status": "running",
+   "description": "Count files here",
+   "agent_type": "Explore"
+  }
+ ],
+ "session_crons": []
+}

@@ -1,0 +1,9 @@
+{
+ "session_id": "4ab33249-e799-42a9-87e4-f92bf361cbaa",
+ "transcript_path": "/home/user/.claude/projects/-home-user-Projects-demo/4ab33249-e799-42a9-87e4-f92bf361cbaa.jsonl",
+ "cwd": "/home/user/Projects/demo",
+ "prompt_id": "a5f5fa05-dbc5-4cd8-9afb-c798cf40e240",
+ "permission_mode": "default",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "<task-notification>\n<task-id>aab5886215cea38d6</task-id>\n<tool-use-id>toolu_01QELodeLaqH4VDhJ2fmBs8c</tool-use-id>\n<output-file>/tmp/claude-1000/-home-user-Projects-demo/4ab33249-e799-42a9-87e4-f92bf361cbaa/tasks/aab5886215cea38d6.output</output-file>\n<status>completed</status>\n<summary>Agent \"Count files here\" finished</summary>\n<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>\n<result>`ls` in `/home/user/Projects/demo` returned no entries. The command produced no output at all, so the directory appears to be empty, though I did not check for hidden files or confirm the directory exists.</result>\n<usage><subagent_tokens>15438</subagent_tokens><tool_uses>1</tool_uses><duration_ms>3564</duration_ms></usage>\n</task-notification>"
+}

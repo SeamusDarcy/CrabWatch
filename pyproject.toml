@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-tracker"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["PySide6-Essentials"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["agent_tracker"]
+
+[tool.setuptools.package-data]
+agent_tracker = ["qml/*.qml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

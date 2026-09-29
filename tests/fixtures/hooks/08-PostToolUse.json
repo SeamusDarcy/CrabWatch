@@ -1,0 +1,27 @@
+{
+ "session_id": "4ab33249-e799-42a9-87e4-f92bf361cbaa",
+ "transcript_path": "/home/user/.claude/projects/-home-user-Projects-demo/4ab33249-e799-42a9-87e4-f92bf361cbaa.jsonl",
+ "cwd": "/home/user/Projects/demo",
+ "prompt_id": "2ed2f343-c41c-4494-9c8b-ffdd509b84c8",
+ "permission_mode": "default",
+ "agent_id": "aab5886215cea38d6",
+ "agent_type": "Explore",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "ls",
+  "description": "List entries in the current directory"
+ },
+ "tool_response": {
+  "stdout": "",
+  "stderr": "",
+  "interrupted": false,
+  "isImage": false,
+  "noOutputExpected": false
+ },
+ "tool_use_id": "toolu_01U3pgZUiwJByvL6yf5cfE6b",
+ "duration_ms": 221
+}

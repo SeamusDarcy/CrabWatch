@@ -6,3 +6,6 @@ docs/agents/
 CLAUDE.md
 .out-of-scope/
 to-questionnaire-*.md
+venv/
+__pycache__/
+*.egg-info/

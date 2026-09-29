@@ -1,0 +1,18 @@
+{
+ "session_id": "4ab33249-e799-42a9-87e4-f92bf361cbaa",
+ "transcript_path": "/home/user/.claude/projects/-home-user-Projects-demo/4ab33249-e799-42a9-87e4-f92bf361cbaa.jsonl",
+ "cwd": "/home/user/Projects/demo",
+ "prompt_id": "2ed2f343-c41c-4494-9c8b-ffdd509b84c8",
+ "permission_mode": "default",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Agent",
+ "tool_input": {
+  "description": "Count files here",
+  "prompt": "Run `ls` in the current directory (/home/user/Projects/demo) using Bash and report the list of files you got back. Report only the list of entries from ls.",
+  "subagent_type": "Explore"
+ },
+ "tool_use_id": "toolu_01QELodeLaqH4VDhJ2fmBs8c"
+}

@@ -1,0 +1,49 @@
+"""State store: one JSON file per Agent, written atomically."""
+
+import json
+import os
+import tempfile
+from pathlib import Path
+
+
+def default_dir():
+    if override := os.environ.get("AGENT_TRACKER_STATE_DIR"):
+        return Path(override)
+    cache = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(cache) / "agent-tracker"
+
+
+def _path(state_dir, session_id, agent_id=None):
+    name = session_id if agent_id is None else f"{session_id}.{agent_id}"
+    return Path(state_dir) / f"{name}.json"
+
+
+def read(state_dir, session_id, agent_id=None):
+    try:
+        return json.loads(_path(state_dir, session_id, agent_id).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def write(state_dir, state):
+    path = _path(state_dir, state["session_id"], state.get("agent_id"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".", suffix=".tmp")
+    with os.fdopen(fd, "w") as f:
+        json.dump(state, f)
+    os.replace(tmp, path)
+
+
+def remove_session(state_dir, session_id):
+    for path in Path(state_dir).glob(f"{session_id}*.json"):
+        path.unlink(missing_ok=True)
+
+
+def load_all(state_dir):
+    states = []
+    for path in Path(state_dir).glob("*.json"):
+        try:
+            states.append(json.loads(path.read_text()))
+        except (OSError, ValueError):
+            pass  # removed or half-written by a racing hook
+    return states
