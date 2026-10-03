@@ -8,7 +8,7 @@ Window {
     readonly property color accent: "#D97757"
     readonly property int rowHeight: 28
 
-    width: 280
+    width: list.count === 0 ? 48 : 280
     height: Math.max(1, list.count) * rowHeight + 16
     visible: true
     color: "transparent"
@@ -54,11 +54,28 @@ Window {
             }
         }
 
-        Text {
+        // Placeholder sleeping Crab shown when no Sessions are open.
+        Item {
             anchors.centerIn: parent
+            width: 16; height: 12
             visible: list.count === 0
-            text: "No Sessions"
-            color: "#aaaaaa"
+
+            Rectangle {
+                anchors.fill: parent
+                color: root.accent
+                opacity: 0.4
+            }
+            Text {
+                x: parent.width; y: -10
+                text: "z"
+                font.pixelSize: 10
+                color: "#aaaaaa"
+                SequentialAnimation on opacity {
+                    loops: Animation.Infinite
+                    NumberAnimation { from: 0.2; to: 1; duration: 1200 }
+                    NumberAnimation { from: 1; to: 0.2; duration: 1200 }
+                }
+            }
         }
     }
 }
