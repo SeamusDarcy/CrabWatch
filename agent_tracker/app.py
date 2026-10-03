@@ -27,7 +27,10 @@ class Tracker(QObject):
 
     def refresh(self):
         sessions = snapshot(store.load_all(self._state_dir), time.time())
-        rows = [{"folder": s.folder, "status": s.main.status} for s in sessions]
+        rows = [
+            {"folder": s.folder, "activity": s.main.activity, "status": s.main.status}
+            for s in sessions
+        ]
         if rows != self._rows:
             self._rows = rows
             self.rowsChanged.emit()

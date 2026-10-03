@@ -40,10 +40,17 @@ Window {
                     opacity: modelData.status === "Working" ? 1 : 0.5
                 }
                 Text {
-                    width: 170
+                    width: 70
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.folder
                     color: "white"
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: 100
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: modelData.activity
+                    color: "#aaaaaa"
                     elide: Text.ElideRight
                 }
                 Text {

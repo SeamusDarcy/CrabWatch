@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from agent_tracker import recorder
 from agent_tracker.model import snapshot
 from agent_tracker.store import load_all
@@ -61,6 +63,89 @@ def test_event_before_session_start_still_creates_the_row(tmp_path):
     feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
 
     assert rows(tmp_path) == [("demo", "Working")]
+
+
+def activity_rows(state_dir, now=1000.0):
+    return [(s.folder, s.main.status, s.main.activity) for s in snapshot(load_all(state_dir), now)]
+
+
+def tool_event(tool_name, tool_input, fixture="03-PreToolUse.json", **changes):
+    return payload(fixture, tool_name=tool_name, tool_input=tool_input, **changes)
+
+
+def test_tool_event_sets_working_with_activity(tmp_path):
+    feed(tmp_path, payload("01-SessionStart.json"), now=100.0)
+    feed(tmp_path, tool_event("Edit", {"file_path": "/home/user/Projects/demo/src/auth.py"}), now=101.0)
+
+    assert activity_rows(tmp_path) == [("demo", "Working", "editing auth.py")]
+
+
+@pytest.mark.parametrize("tool_name, tool_input, expected", [
+    ("Write", {"file_path": "/w/notes/todo.md"}, "editing todo.md"),
+    ("MultiEdit", {"file_path": "/w/app.py"}, "editing app.py"),
+    ("NotebookEdit", {"notebook_path": "/w/plot.ipynb"}, "editing plot.ipynb"),
+    ("Read", {"file_path": "/w/spec.md"}, "reading spec.md"),
+    ("Grep", {"pattern": "def main"}, "searching"),
+    ("Glob", {"pattern": "**/*.py"}, "searching"),
+    ("Bash", {"command": "venv/bin/pytest -q tests"}, "running tests"),
+    ("Bash", {"command": "npm test"}, "running tests"),
+    ("Bash", {"command": "cargo test --all"}, "running tests"),
+    ("Bash", {"command": "git status --short"}, "running git"),
+    ("Bash", {"command": "/usr/bin/ls -la"}, "running ls"),
+    ("WebFetch", {"url": "https://example.com"}, "browsing"),
+    ("WebSearch", {"query": "zellij cli"}, "browsing"),
+    ("Agent", {"description": "Count files here"}, "delegating"),
+    ("Task", {"description": "Count files here"}, "delegating"),
+    ("TodoWrite", {"todos": []}, "todowrite"),
+    ("mcp__github__create_issue", {}, "mcp__github__create_issue"),
+])
+def test_activity_wording(tmp_path, tool_name, tool_input, expected):
+    feed(tmp_path, tool_event(tool_name, tool_input), now=101.0)
+
+    assert activity_rows(tmp_path) == [("demo", "Working", expected)]
+
+
+def test_post_tool_use_also_updates_activity(tmp_path):
+    feed(tmp_path, tool_event("Read", {"file_path": "/w/spec.md"}), now=101.0)
+    feed(tmp_path, payload("11-Stop.json"), now=102.0)
+    feed(tmp_path, tool_event("Grep", {}, fixture="05-PostToolUse.json"), now=103.0)
+
+    assert activity_rows(tmp_path) == [("demo", "Working", "searching")]
+
+
+@pytest.mark.parametrize("kind", [
+    "permission_prompt", "agent_needs_input", "elicitation_dialog", "elicitation_url_dialog",
+])
+def test_notification_waiting_on_user_sets_needs_input(tmp_path, kind):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("13-Notification.json", notification_type=kind), now=101.0)
+
+    assert rows(tmp_path) == [("demo", "Needs input")]
+
+
+@pytest.mark.parametrize("kind", ["idle_prompt", "auth_success", "elicitation_complete"])
+def test_other_notifications_leave_status_alone(tmp_path, kind):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("13-Notification.json", notification_type=kind), now=101.0)
+
+    assert rows(tmp_path) == [("demo", "Working")]
+
+
+def test_tool_event_after_needs_input_returns_to_working(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("13-Notification.json"), now=101.0)
+    feed(tmp_path, tool_event("Bash", {"command": "make test"}, fixture="05-PostToolUse.json"), now=105.0)
+
+    assert activity_rows(tmp_path) == [("demo", "Working", "running tests")]
+
+
+def test_subagent_events_do_not_change_the_main_agent(tmp_path):
+    feed(tmp_path, tool_event("Read", {"file_path": "/w/spec.md"}), now=100.0)
+    feed(tmp_path, payload("11-Stop.json"), now=101.0)
+    feed(tmp_path, payload("06-PreToolUse.json"), now=102.0)
+    feed(tmp_path, payload("13-Notification.json", agent_id="aab5886215cea38d6"), now=103.0)
+
+    assert activity_rows(tmp_path) == [("demo", "Done", "reading spec.md")]
 
 
 def run_hook(state_dir, stdin):
