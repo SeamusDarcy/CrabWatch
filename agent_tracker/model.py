@@ -1,11 +1,15 @@
 """Tracker model: turns state files into a snapshot. Pure, no Qt."""
 
 from dataclasses import dataclass
+from datetime import date
+
+from agent_tracker import accessory
 
 
 @dataclass(frozen=True)
 class Agent:
     status: str
+    accessory: str
 
 
 @dataclass(frozen=True)
@@ -20,4 +24,8 @@ def snapshot(states, now):
         (s for s in states if s.get("kind") == "main"),
         key=lambda s: (s["started_at"], s["session_id"]),
     )
-    return [Session(s["session_id"], s["folder"], Agent(s["status"])) for s in mains]
+    picks = accessory.for_main_agents([s["folder"] for s in mains], date.fromtimestamp(now))
+    return [
+        Session(s["session_id"], s["folder"], Agent(s["status"], pick))
+        for s, pick in zip(mains, picks)
+    ]
