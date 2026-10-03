@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_tracker import recorder
+from agent_tracker import model
 from agent_tracker.model import snapshot
 from agent_tracker.store import load_all
 
@@ -146,6 +147,45 @@ def test_subagent_events_do_not_change_the_main_agent(tmp_path):
     feed(tmp_path, payload("13-Notification.json", agent_id="aab5886215cea38d6"), now=103.0)
 
     assert activity_rows(tmp_path) == [("demo", "Done", "reading spec.md")]
+
+
+def live_rows(state_dir, alive_pids, now=1000.0):
+    sessions = model.load(state_dir, now, is_alive=lambda pid: pid in alive_pids)
+    return [(s.folder, s.main.status) for s in sessions]
+
+
+def test_session_whose_process_died_disappears_for_good(tmp_path):
+    feed(tmp_path, payload("01-SessionStart.json", session_id="a", cwd="/w/alive"), now=100.0, pid=1)
+    feed(tmp_path, payload("01-SessionStart.json", session_id="b", cwd="/w/killed"), now=200.0, pid=2)
+
+    assert live_rows(tmp_path, alive_pids={1}) == [("alive", "Done")]
+    # Its state files are gone, so the Session stays gone even if the pid comes back.
+    assert live_rows(tmp_path, alive_pids={1, 2}) == [("alive", "Done")]
+
+
+def test_late_event_after_session_end_does_not_leave_a_stale_row(tmp_path):
+    feed(tmp_path, payload("01-SessionStart.json"), now=100.0, pid=7)
+    feed(tmp_path, payload("12-SessionEnd.json"), now=120.0, pid=7)
+    feed(tmp_path, payload("11-Stop.json"), now=121.0, pid=7)  # async hook arriving late
+
+    assert live_rows(tmp_path, alive_pids=set()) == []
+
+
+def test_fresh_tracker_rebuilds_running_sessions_from_state_files(tmp_path):
+    feed(tmp_path, payload("01-SessionStart.json", session_id="a", cwd="/w/first"), now=100.0, pid=1)
+    feed(tmp_path, payload("01-SessionStart.json", session_id="b", cwd="/w/second"), now=200.0, pid=2)
+    feed(tmp_path, payload("02-UserPromptSubmit.json", session_id="b", cwd="/w/second"), now=300.0, pid=2)
+
+    # Nothing is carried over between calls; each one reads only the folder.
+    assert live_rows(tmp_path, alive_pids={1, 2}) == [("first", "Done"), ("second", "Working")]
+
+
+def test_process_alive_check_tells_running_from_exited():
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait()
+
+    assert model.process_alive(os.getpid())
+    assert not model.process_alive(child.pid)
 
 
 def run_hook(state_dir, stdin):
