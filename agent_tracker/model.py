@@ -1,15 +1,50 @@
 """Tracker model: turns state files into a snapshot. Pure, no Qt."""
 
+import os
+import re
 from dataclasses import dataclass
 from datetime import date
+from pathlib import PurePath
 
-from agent_tracker import accessory
+from agent_tracker import accessory, store
+
+TEST_COMMAND = re.compile(
+    r"\b(pytest|jest|vitest|unittest)\b"
+    r"|\b(npm|yarn|pnpm|cargo|go|make|mvn|gradle|dotnet)\s+(run\s+)?test\b"
+)
 
 
 @dataclass(frozen=True)
 class Agent:
     status: str
+    activity: str
     accessory: str
+
+
+def activity(tool_name, tool_input):
+    """A few plain words describing a tool event."""
+    if tool_name in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+        path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        return f"editing {PurePath(path).name}"
+    if tool_name == "Read":
+        return f"reading {PurePath(tool_input.get('file_path', '')).name}"
+    if tool_name in ("Grep", "Glob"):
+        return "searching"
+    if tool_name == "Bash":
+        return _command_activity(tool_input.get("command", ""))
+    if tool_name in ("WebFetch", "WebSearch"):
+        return "browsing"
+    if tool_name in ("Agent", "Task"):
+        return "delegating"
+    return tool_name.lower()
+
+
+def _command_activity(command):
+    if TEST_COMMAND.search(command):
+        return "running tests"
+    # Skip leading VAR=value assignments to reach the program name.
+    words = [w for w in command.split() if "=" not in w] or [""]
+    return f"running {PurePath(words[0]).name}".strip()
 
 
 @dataclass(frozen=True)
@@ -26,6 +61,27 @@ def snapshot(states, now):
     )
     picks = accessory.for_main_agents([s["folder"] for s in mains], date.fromtimestamp(now))
     return [
-        Session(s["session_id"], s["folder"], Agent(s["status"], pick))
+        Session(s["session_id"], s["folder"], Agent(s["status"], s.get("activity", ""), pick))
         for s, pick in zip(mains, picks)
     ]
+
+
+def load(state_dir, now, is_alive):
+    """Snapshot of the state folder; Sessions whose process died are deleted from it."""
+    states = store.load_all(state_dir)
+    dead = {s["session_id"] for s in states if not is_alive(s.get("pid"))}
+    for session_id in dead:
+        store.remove_session(state_dir, session_id)
+    return snapshot([s for s in states if s["session_id"] not in dead], now)
+
+
+def process_alive(pid):
+    if pid is None:
+        return True  # unknown, so keep it
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass  # exists, owned by another user
+    return True

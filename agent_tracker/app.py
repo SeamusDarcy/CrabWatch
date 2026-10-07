@@ -8,8 +8,7 @@ from PySide6.QtCore import Property, QObject, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
-from agent_tracker import store
-from agent_tracker.model import snapshot
+from agent_tracker import model, store
 
 REFRESH_MS = 1000
 
@@ -26,8 +25,11 @@ class Tracker(QObject):
         self.refresh()
 
     def refresh(self):
-        sessions = snapshot(store.load_all(self._state_dir), time.time())
-        rows = [{"folder": s.folder, "status": s.main.status} for s in sessions]
+        sessions = model.load(self._state_dir, time.time(), model.process_alive)
+        rows = [
+            {"folder": s.folder, "activity": s.main.activity, "status": s.main.status}
+            for s in sessions
+        ]
         if rows != self._rows:
             self._rows = rows
             self.rowsChanged.emit()
