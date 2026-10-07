@@ -13,10 +13,14 @@ TEST_COMMAND = re.compile(
 )
 
 
+SUBAGENT_FADE_SECONDS = 5
+
+
 @dataclass(frozen=True)
 class Agent:
     status: str
     activity: str
+    description: str = ""
 
 
 def activity(tool_name, tool_input):
@@ -50,17 +54,33 @@ class Session:
     session_id: str
     folder: str
     main: Agent
+    subagents: tuple = ()
 
 
 def snapshot(states, now):
-    mains = sorted(
-        (s for s in states if s.get("kind") == "main"),
-        key=lambda s: (s["started_at"], s["session_id"]),
-    )
+    in_start_order = sorted(states, key=lambda s: (s["started_at"], s["session_id"]))
     return [
-        Session(s["session_id"], s["folder"], Agent(s["status"], s.get("activity", "")))
-        for s in mains
+        Session(
+            main["session_id"],
+            main["folder"],
+            _agent(main),
+            tuple(
+                _agent(s) for s in in_start_order
+                if s.get("kind") == "subagent" and s["session_id"] == main["session_id"]
+                and not _faded(s, now)
+            ),
+        )
+        for main in in_start_order
+        if main.get("kind") == "main"
     ]
+
+
+def _faded(subagent, now):
+    return subagent["status"] == "Done" and now - subagent["status_since"] >= SUBAGENT_FADE_SECONDS
+
+
+def _agent(state):
+    return Agent(state["status"], state.get("activity", ""), state.get("description", ""))
 
 
 def load(state_dir, now, is_alive):

@@ -28,21 +28,41 @@ Window {
             model: root.tracker.rows
 
             delegate: Row {
+                id: row
                 required property var modelData
+                readonly property bool finished: modelData.subagent && modelData.status === "Done"
                 height: root.rowHeight
                 spacing: 8
+                leftPadding: modelData.subagent ? 16 : 0
 
-                // Placeholder Crab until the pixel-art Crab lands.
+                // A finished Subagent fades out; the model drops it after about 5 seconds.
+                NumberAnimation on opacity {
+                    running: row.finished
+                    from: 1; to: 0.2; duration: 4500
+                }
+
+                // Placeholder Crab until the pixel-art Crab lands; smaller for Subagents.
                 Rectangle {
-                    width: 16; height: 12
+                    id: crab
+                    width: row.modelData.subagent ? 10 : 16
+                    height: row.modelData.subagent ? 8 : 12
                     anchors.verticalCenter: parent.verticalCenter
                     color: root.accent
-                    opacity: modelData.status === "Working" ? 1 : 0.5
+                    opacity: modelData.status === "Working" || row.finished ? 1 : 0.5
+
+                    // One-off celebration hop when a Subagent finishes.
+                    SequentialAnimation on anchors.verticalCenterOffset {
+                        running: row.finished
+                        loops: 3
+                        NumberAnimation { to: -5; duration: 150; easing.type: Easing.OutQuad }
+                        NumberAnimation { to: 0; duration: 150; easing.type: Easing.InQuad }
+                    }
                 }
                 Text {
-                    width: 70
+                    width: row.modelData.subagent ? 54 : 70
+                    visible: text !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.folder
+                    text: modelData.label
                     color: "white"
                     elide: Text.ElideRight
                 }

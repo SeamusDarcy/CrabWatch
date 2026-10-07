@@ -23,7 +23,13 @@ def record(payload, state_dir, now, pid, env):
     if event == "SessionEnd":
         store.remove_session(state_dir, session_id)
         return
+    # Claude Code's internal agents stop without ever starting; they get no Row.
+    if event == "SubagentStop" and not store.read(state_dir, session_id, payload["agent_id"]):
+        return
     state = _agent_state(payload, state_dir, now, pid, env)
+    # A finished Subagent never runs again; a late async hook must not revive it.
+    if state["kind"] == "subagent" and state["status"] == DONE and event != "SubagentStart":
+        return
     if event == "UserPromptSubmit":
         _set_status(state, WORKING, now)
         # A finished background Subagent comes back as a prompt; that is not the user.
@@ -37,7 +43,25 @@ def record(payload, state_dir, now, pid, env):
             _set_status(state, NEEDS_INPUT, now)
     elif event == "Stop":
         _set_status(state, DONE, now)
+    elif event == "SubagentStart":
+        _set_status(state, WORKING, now)
+    elif event == "SubagentStop":
+        _set_status(state, DONE, now)
+    # Retried on later events: the metadata may not be on disk yet at SubagentStart.
+    if state["kind"] == "subagent" and not state.get("description"):
+        state["description"] = _subagent_description(payload)
     store.write(state_dir, state)
+
+
+def _subagent_description(payload):
+    """Read from Claude Code's undocumented per-Subagent metadata next to the transcript."""
+    try:
+        transcript = Path(payload["transcript_path"])
+        meta = transcript.parent / payload["session_id"] / "subagents" / f"agent-{payload['agent_id']}.meta.json"
+        description = json.loads(meta.read_text())["description"]
+        return description if isinstance(description, str) else ""
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
 
 
 def _set_status(state, status, now):
@@ -60,7 +84,7 @@ def _agent_state(payload, state_dir, now, pid, env):
         "pid": pid,
         "zellij_session": env.get("ZELLIJ_SESSION_NAME"),
         "zellij_pane": env.get("ZELLIJ_PANE_ID"),
-        "status": DONE,
+        "status": DONE if agent_id is None else WORKING,
         "status_since": now,
         "acknowledged_at": None,
         "activity": "",

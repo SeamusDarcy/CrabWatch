@@ -217,3 +217,152 @@ def test_hook_command_never_fails_when_state_folder_is_unwritable(tmp_path):
 
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 
+
+
+SUB = "aab5886215cea38d6"
+
+
+def tree(state_dir, now=1000.0):
+    """Each Session as (folder, status, [(description, status, activity) per Subagent])."""
+    return [
+        (s.folder, s.main.status, [(a.description, a.status, a.activity) for a in s.subagents])
+        for s in snapshot(load_all(state_dir), now)
+    ]
+
+
+def test_subagent_start_adds_a_working_subagent_under_its_main_agent(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0)
+
+    assert tree(tmp_path) == [("demo", "Working", [("", "Working", "")])]
+
+
+def test_tool_events_from_a_subagent_update_only_that_subagent(tmp_path):
+    feed(tmp_path, tool_event("Agent", {"description": "Count files here"}), now=100.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0)
+    feed(tmp_path, tool_event("Bash", {"command": "ls -la"}, agent_id=SUB), now=102.0)
+
+    assert tree(tmp_path) == [("demo", "Working", [("", "Working", "running ls")])]
+
+
+def test_subagent_stop_sets_the_subagent_done(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0)
+    feed(tmp_path, payload("09-SubagentStop.json"), now=103.0)
+
+    assert tree(tmp_path, now=104.0) == [("demo", "Working", [("", "Done", "")])]
+
+
+def test_subagent_stop_for_an_unknown_agent_adds_no_row(tmp_path):
+    # Claude Code's internal agents fire SubagentStop with no SubagentStart.
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("09-SubagentStop.json"), now=101.0)
+
+    assert tree(tmp_path, now=102.0) == [("demo", "Working", [])]
+
+
+def test_subagent_tool_event_before_subagent_start_still_counts(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, tool_event("Read", {"file_path": "/w/spec.md"}, agent_id=SUB), now=101.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=102.0)  # async hook arriving late
+
+    assert tree(tmp_path) == [("demo", "Working", [("", "Working", "reading spec.md")])]
+
+
+def transcript_with_subagent(tmp_path, meta_text):
+    """A Session transcript path whose subagents folder holds SUB's metadata."""
+    session_id = payload("04-SubagentStart.json")["session_id"]
+    transcript = tmp_path / "projects" / f"{session_id}.jsonl"
+    meta = transcript.parent / session_id / "subagents" / f"agent-{SUB}.meta.json"
+    meta.parent.mkdir(parents=True)
+    if meta_text is not None:
+        meta.write_text(meta_text)
+    return transcript, meta
+
+
+def start_subagent(state_dir, transcript):
+    feed(state_dir, payload("02-UserPromptSubmit.json", transcript_path=str(transcript)), now=100.0)
+    feed(state_dir, payload("04-SubagentStart.json", transcript_path=str(transcript)), now=101.0)
+
+
+def test_subagent_row_shows_its_description_from_the_transcript(tmp_path):
+    transcript, _ = transcript_with_subagent(
+        tmp_path, '{"agentType":"Explore","description":"Count files here","toolUseId":"toolu_01"}'
+    )
+    start_subagent(tmp_path / "state", transcript)
+
+    assert tree(tmp_path / "state") == [("demo", "Working", [("Count files here", "Working", "")])]
+
+
+@pytest.mark.parametrize("meta_text", [None, "", "not json", "[]", '{"agentType":"Explore"}'])
+def test_unreadable_description_leaves_only_the_activity(tmp_path, meta_text):
+    transcript, _ = transcript_with_subagent(tmp_path, meta_text)
+    start_subagent(tmp_path / "state", transcript)
+    feed(tmp_path / "state", tool_event("Grep", {}, agent_id=SUB), now=102.0)
+
+    assert tree(tmp_path / "state") == [("demo", "Working", [("", "Working", "searching")])]
+
+
+def test_description_written_after_subagent_start_is_picked_up_later(tmp_path):
+    transcript, meta = transcript_with_subagent(tmp_path, None)
+    start_subagent(tmp_path / "state", transcript)
+    meta.write_text('{"description":"Count files here"}')
+    feed(tmp_path / "state", tool_event("Grep", {}, agent_id=SUB, transcript_path=str(transcript)), now=102.0)
+
+    assert tree(tmp_path / "state") == [("demo", "Working", [("Count files here", "Working", "searching")])]
+
+
+def test_finished_subagent_is_dropped_about_5_seconds_after_finishing(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0)
+    feed(tmp_path, payload("09-SubagentStop.json"), now=110.0)
+
+    # Kept as Done meanwhile, so the Row can play its one-off celebration.
+    assert tree(tmp_path, now=114.9) == [("demo", "Working", [("", "Done", "")])]
+    assert tree(tmp_path, now=115.0) == [("demo", "Working", [])]
+
+
+def test_several_sessions_each_nest_their_own_subagents_in_start_order(tmp_path):
+    def start(session_id, folder, now):
+        feed(tmp_path, payload("02-UserPromptSubmit.json", session_id=session_id, cwd=folder), now=now)
+
+    def sub(session_id, agent_id, command, now):
+        feed(tmp_path, payload("04-SubagentStart.json", session_id=session_id, agent_id=agent_id), now=now)
+        feed(tmp_path, tool_event("Bash", {"command": command}, session_id=session_id, agent_id=agent_id), now=now + 0.5)
+
+    start("b", "/w/second", now=200.0)
+    start("a", "/w/first", now=100.0)
+    sub("b", "b2", "make", now=260.0)
+    sub("a", "a1", "git log", now=150.0)
+    sub("b", "b1", "ls", now=250.0)
+    sub("a", "a2", "pytest", now=160.0)
+    sub("a", "a3", "cat x", now=170.0)
+    feed(tmp_path, payload("06-PreToolUse.json", session_id="a", agent_id="a1"), now=300.0)
+
+    assert tree(tmp_path, now=301.0) == [
+        ("first", "Working", [
+            ("", "Working", "running ls"),
+            ("", "Working", "running tests"),
+            ("", "Working", "running cat"),
+        ]),
+        ("second", "Working", [
+            ("", "Working", "running ls"),
+            ("", "Working", "running make"),
+        ]),
+    ]
+
+
+def test_dead_session_takes_its_subagents_with_it(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0, pid=9)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0, pid=9)
+
+    assert model.load(tmp_path, 102.0, is_alive=lambda pid: False) == []
+
+
+def test_late_tool_event_does_not_revive_a_finished_subagent(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0)
+    feed(tmp_path, payload("09-SubagentStop.json"), now=103.0)
+    feed(tmp_path, payload("08-PostToolUse.json"), now=104.0)  # async hook arriving late
+
+    assert tree(tmp_path, now=104.0) == [("demo", "Working", [("", "Done", "")])]

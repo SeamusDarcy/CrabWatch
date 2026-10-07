@@ -26,10 +26,15 @@ class Tracker(QObject):
 
     def refresh(self):
         sessions = model.load(self._state_dir, time.time(), model.process_alive)
-        rows = [
-            {"folder": s.folder, "activity": s.main.activity, "status": s.main.status}
-            for s in sessions
-        ]
+        rows = []
+        for s in sessions:
+            rows.append({"subagent": False, "label": s.folder,
+                         "activity": s.main.activity, "status": s.main.status})
+            rows += [
+                {"subagent": True, "label": a.description,
+                 "activity": a.activity, "status": a.status}
+                for a in s.subagents
+            ]
         if rows != self._rows:
             self._rows = rows
             self.rowsChanged.emit()
