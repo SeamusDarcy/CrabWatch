@@ -13,7 +13,7 @@ Item {
     implicitWidth: 16 * pixel
     implicitHeight: 13 * pixel
 
-    readonly property var palette: ({
+    readonly property var colors: ({
         "O": "#D97757", "K": "#1a1a1a", "W": "#f2f2f2", "k": "#111111",
         "R": "#d64545", "Y": "#f2c14e", "B": "#4f7fd9", "G": "#5fae6b",
         "P": "#ee8fb5", "D": "#4a4a4a", "S": "#bfbfbf", "U": "#8e63cf"
@@ -185,7 +185,7 @@ Item {
             const p = crab.pixel
             for (let r = 0; r < rows.length; r++) {
                 for (let c = 0; c < rows[r].length; c++) {
-                    const color = crab.palette[rows[r][c]]
+                    const color = crab.colors[rows[r][c]]
                     if (color) {
                         ctx.fillStyle = color
                         ctx.fillRect((left + c) * p, (top + r) * p, p, p)

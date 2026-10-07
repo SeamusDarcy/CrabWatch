@@ -27,7 +27,12 @@ class Tracker(QObject):
     def refresh(self):
         sessions = model.load(self._state_dir, time.time(), model.process_alive)
         rows = [
-            {"folder": s.folder, "activity": s.main.activity, "status": s.main.status}
+            {
+                "folder": s.folder,
+                "activity": s.main.activity,
+                "status": s.main.status,
+                "accessory": s.main.accessory,
+            }
             for s in sessions
         ]
         if rows != self._rows:

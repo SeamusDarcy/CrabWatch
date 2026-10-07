@@ -30,24 +30,22 @@ Window {
             delegate: Row {
                 required property var modelData
                 height: root.rowHeight
-                spacing: 8
+                spacing: 6
 
-                // Placeholder Crab until the pixel-art Crab lands.
-                Rectangle {
-                    width: 16; height: 12
+                Crab {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.accent
-                    opacity: modelData.status === "Working" ? 1 : 0.5
+                    status: modelData.status
+                    accessory: modelData.accessory
                 }
                 Text {
-                    width: 70
+                    width: 64
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.folder
                     color: "white"
                     elide: Text.ElideRight
                 }
                 Text {
-                    width: 100
+                    width: 86
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.activity
                     color: "#aaaaaa"
@@ -61,28 +59,10 @@ Window {
             }
         }
 
-        // Placeholder sleeping Crab shown when no Sessions are open.
-        Item {
+        Crab {
             anchors.centerIn: parent
-            width: 16; height: 12
             visible: list.count === 0
-
-            Rectangle {
-                anchors.fill: parent
-                color: root.accent
-                opacity: 0.4
-            }
-            Text {
-                x: parent.width; y: -10
-                text: "z"
-                font.pixelSize: 10
-                color: "#aaaaaa"
-                SequentialAnimation on opacity {
-                    loops: Animation.Infinite
-                    NumberAnimation { from: 0.2; to: 1; duration: 1200 }
-                    NumberAnimation { from: 1; to: 0.2; duration: 1200 }
-                }
-            }
+            status: "Idle"
         }
     }
 }
