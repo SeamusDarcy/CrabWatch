@@ -5,50 +5,99 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Property, QObject, QSettings, QStandardPaths, QTimer, Signal, Slot
+from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, QUrl, Signal, Slot
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import QGuiApplication
+from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
-from agent_tracker import model, pin, store
+from agent_tracker import model, pin, settings, store
 
 REFRESH_MS = 1000
-SERVER = "agent-tracker"
+SOUNDS = Path(__file__).parent / "sounds"
 
 
 class Tracker(QObject):
     rowsChanged = Signal()
+    mutedChanged = Signal()
 
-    def __init__(self, state_dir):
+    def __init__(self, state_dir, settings_path):
         super().__init__()
         self._state_dir = state_dir
+        self._settings_path = settings_path
+        self.settings = settings.load(settings_path)
         self._rows = []
+        self._agents = {}  # Row key -> (session_id, agent_id)
+        self._alerts_played = {}  # Row key -> the (Status, repeat) last played
+        self._sounds = {}
+        for status, name in (("Done", "done.wav"), ("Needs input", "needs_input.wav")):
+            self._sounds[status] = QSoundEffect(self, source=QUrl.fromLocalFile(str(SOUNDS / name)), volume=0.6)
         self._timer = QTimer(self, interval=REFRESH_MS, timeout=self.refresh)
         self._timer.start()
         self.refresh()
 
     def refresh(self):
-        sessions = model.load(self._state_dir, time.time(), model.process_alive)
+        sessions = model.load(self._state_dir, time.time(), model.process_alive, self.settings)
         rows = []
+        self._agents = {}
         for s in sessions:
             for agent in (s.main, *s.subagents):
+                # Stable per Agent, so QML can update Rows in place and keep animations running.
+                key = f"{s.session_id}.{agent.agent_id}"
+                self._agents[key] = (s.session_id, agent.agent_id)
                 rows.append({
-                    # Stable per Agent, so QML can update Rows in place and keep animations running.
-                    "key": f"{s.session_id}.{agent.agent_id}",
+                    "key": key,
                     "subagent": agent.agent_id is not None,
                     "label": agent.description if agent.agent_id else s.folder,
                     "activity": agent.activity,
                     "status": agent.status,
                     "accessory": agent.accessory,
+                    "alert": agent.alert,
+                    "alertRepeat": agent.alert_repeat,
                 })
+        self._play_sounds(rows)
         if rows != self._rows:
             self._rows = rows
             self.rowsChanged.emit()
 
+    def _play_sounds(self, rows):
+        """One sound per Alert kind on each new repeat. QML bounces the Crab on the same change."""
+        played, to_play = {}, set()
+        for row in rows:
+            if row["alert"] == "inactive":
+                continue
+            played[row["key"]] = (row["status"], row["alertRepeat"])
+            if row["alert"] == "due" and played[row["key"]] != self._alerts_played.get(row["key"]):
+                to_play.add(row["status"])
+        self._alerts_played = played
+        if not self.settings["muted"]:
+            for status in to_play:
+                self._sounds[status].play()
+
     @Property("QVariantList", notify=rowsChanged)
     def rows(self):
         return self._rows
+
+    @Slot(str)
+    def acknowledge(self, key):
+        if key in self._agents:
+            model.acknowledge(self._state_dir, *self._agents[key], now=time.time())
+            self.refresh()
+
+    def _get_muted(self):
+        return self.settings["muted"]
+
+    def _set_muted(self, muted):
+        if muted != self.settings["muted"]:
+            self.settings["muted"] = muted
+            self.save_settings()
+            self.mutedChanged.emit()
+
+    def save_settings(self):
+        settings.save(self._settings_path, self.settings)
+
+    muted = Property(bool, _get_muted, _set_muted, notify=mutedChanged)
 
 
 class Pinner(QObject):
@@ -56,10 +105,10 @@ class Pinner(QObject):
 
     changed = Signal()
 
-    def __init__(self, app, settings, rules_path, reload_kwin):
+    def __init__(self, app, tracker, rules_path, reload_kwin):
         super().__init__()
         self._app = app
-        self._settings = settings
+        self._tracker = tracker  # owns the settings; sharing them keeps either save from dropping the other's keys
         self._rules_path = rules_path
         self._reload_kwin = reload_kwin
         self._window = None
@@ -77,7 +126,7 @@ class Pinner(QObject):
 
     @Property(bool, notify=changed)
     def compact(self):
-        return self._settings.value("view", "full") == "compact"
+        return self._tracker.settings["view"] == "compact"
 
     @Property("QVariantList", notify=changed)
     def screens(self):
@@ -86,23 +135,24 @@ class Pinner(QObject):
     @Property(str, notify=changed)
     def screen(self):
         """The screen the Tracker is on: the saved one, or the primary screen while that one is unplugged."""
-        saved = self._settings.value("pinScreen", "")
+        saved = self._tracker.settings["pin_screen"]
         names = [s.name() for s in self._app.screens()]
         return saved if saved in names else self._app.primaryScreen().name()
 
     @Property(str, notify=changed)
     def corner(self):
-        return self._settings.value("pinCorner", pin.DEFAULT_CORNER)
+        return self._tracker.settings["pin_corner"]
 
     @Slot()
     def toggleView(self):
-        self._settings.setValue("view", "full" if self.compact else "compact")
+        self._tracker.settings["view"] = "full" if self.compact else "compact"
+        self._tracker.save_settings()
         self.changed.emit()
 
     @Slot(str, str)
     def moveTo(self, screen, corner):
-        self._settings.setValue("pinScreen", screen)
-        self._settings.setValue("pinCorner", corner)
+        self._tracker.settings.update(pin_screen=screen, pin_corner=corner)
+        self._tracker.save_settings()
         self.changed.emit()
         self._apply()
 
@@ -116,7 +166,7 @@ class Pinner(QObject):
         screens = [pin.Screen(s.name(), *s.geometry().getRect()) for s in self._app.screens()]
         size = (self._window.width(), self._window.height())
         primary = self._app.primaryScreen().name()
-        saved = self._settings.value("pinScreen", "")
+        saved = self._tracker.settings["pin_screen"]
         rule = pin.pinned_rule(*pin.place(screens, primary, saved, self.corner, size))
         if rule != self._written:
             pin.write_rule(self._rules_path, rule)
@@ -129,10 +179,16 @@ def reload_kwin():
     QDBusConnection.sessionBus().send(message)
 
 
+def _server_path():
+    """The single-instance socket, in the user's private runtime folder rather than shared /tmp."""
+    runtime = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
+    return str(Path(runtime) / "agent-tracker.sock")
+
+
 def _forward_to_running(command):
     """Send command to a Tracker that is already running. Returns False if there is none."""
     socket = QLocalSocket()
-    socket.connectToServer(SERVER)
+    socket.connectToServer(_server_path())
     if not socket.waitForConnected(500):
         return False
     socket.write(command.encode())
@@ -146,8 +202,8 @@ def main():
         return
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Agent Tracker")
-    app.setOrganizationName("agent-tracker")
     app.setDesktopFileName("agent-tracker")  # Wayland app id; KWin rules match on it
+    tracker = Tracker(store.default_dir(), settings.default_path())
 
     if override := os.environ.get("AGENT_TRACKER_KWINRULESRC"):
         # A rules file KWin doesn't read, for trying the app out; reloading KWin would be pointless.
@@ -155,12 +211,13 @@ def main():
     else:
         config = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericConfigLocation)
         rules_path, reload = Path(config) / "kwinrulesrc", reload_kwin
-    pinner = Pinner(app, QSettings(), rules_path, reload)
+    pinner = Pinner(app, tracker, rules_path, reload)
 
     # A second launch with --toggle-view (bound to a global shortcut) reaches us here.
     server = QLocalServer()
-    QLocalServer.removeServer(SERVER)
-    server.listen(SERVER)
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    QLocalServer.removeServer(_server_path())
+    server.listen(_server_path())
 
     def read_command():
         socket = server.nextPendingConnection()
@@ -171,7 +228,6 @@ def main():
 
     server.newConnection.connect(read_command)
 
-    tracker = Tracker(store.default_dir())
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"tracker": tracker, "pinner": pinner})
     engine.load(Path(__file__).parent / "qml" / "Main.qml")

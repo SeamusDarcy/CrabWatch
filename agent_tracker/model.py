@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import PurePath
 
-from agent_tracker import accessory, store
+from agent_tracker import accessory, settings as settings_module, store
 
 TEST_COMMAND = re.compile(
     r"\b(pytest|jest|vitest|unittest)\b"
@@ -15,6 +15,7 @@ TEST_COMMAND = re.compile(
 
 
 SUBAGENT_FADE_SECONDS = 5
+NEEDS_INPUT_SOUND_SECONDS = 300  # after this a Needs input Alert keeps animating but goes quiet
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,8 @@ class Agent:
     description: str = ""
     accessory: str = ""
     agent_id: str | None = None  # None for a Main agent
+    alert: str = "inactive"  # due, silenced or inactive
+    alert_repeat: int = 0  # counts up once per repeat interval; the UI replays the Alert on each change
 
 
 def activity(tool_name, tool_input):
@@ -60,7 +63,8 @@ class Session:
     subagents: tuple = ()
 
 
-def snapshot(states, now):
+def snapshot(states, now, settings=None):
+    settings = {**settings_module.DEFAULTS, **(settings or {})}
     in_start_order = sorted(states, key=lambda s: (s["started_at"], s["session_id"]))
     mains = [s for s in in_start_order if s.get("kind") == "main"]
     picks = accessory.for_main_agents([m["folder"] for m in mains], date.fromtimestamp(now))
@@ -68,9 +72,9 @@ def snapshot(states, now):
         Session(
             main["session_id"],
             main["folder"],
-            _agent(main, pick),
+            _agent(main, pick, now, settings),
             tuple(
-                _agent(s, accessory.for_subagent(pick, s["agent_id"])) for s in in_start_order
+                _agent(s, accessory.for_subagent(pick, s["agent_id"]), now, settings) for s in in_start_order
                 if s.get("kind") == "subagent" and s["session_id"] == main["session_id"]
                 and not _faded(s, now)
             ),
@@ -83,20 +87,45 @@ def _faded(subagent, now):
     return subagent["status"] == "Done" and now - subagent["status_since"] >= SUBAGENT_FADE_SECONDS
 
 
-def _agent(state, pick):
+def _agent(state, pick, now, settings):
+    status = state["status"]
+    in_status = now - state["status_since"]
+    if status == "Done" and state["kind"] == "main" and in_status >= settings["idle_delay"]:
+        status = "Idle"
     return Agent(
-        state["status"], state.get("activity", ""), state.get("description", ""),
-        pick, state.get("agent_id"),
+        status, state.get("activity", ""), state.get("description", ""),
+        pick, state.get("agent_id"), _alert(state, status, in_status),
+        int(in_status // settings["alert_interval"]),
     )
 
 
-def load(state_dir, now, is_alive):
+def _alert(state, status, in_status):
+    acknowledged = state.get("acknowledged_at")
+    if acknowledged is not None and acknowledged >= state["status_since"]:
+        return "inactive"
+    if status == "Needs input":
+        return "silenced" if in_status >= NEEDS_INPUT_SOUND_SECONDS else "due"
+    # A finished Subagent celebrates once instead of alerting.
+    if status == "Done" and state["kind"] == "main":
+        return "due"
+    return "inactive"
+
+
+def load(state_dir, now, is_alive, settings=None):
     """Snapshot of the state folder; Sessions whose process died are deleted from it."""
     states = store.load_all(state_dir)
     dead = {s["session_id"] for s in states if not is_alive(s.get("pid"))}
     for session_id in dead:
         store.remove_session(state_dir, session_id)
-    return snapshot([s for s in states if s["session_id"] not in dead], now)
+    return snapshot([s for s in states if s["session_id"] not in dead], now, settings)
+
+
+def acknowledge(state_dir, session_id, agent_id, now):
+    """The user responded to this Agent (clicked its Row), so its current Alert stops."""
+    state = store.read(state_dir, session_id, agent_id)
+    if state:
+        state["acknowledged_at"] = now
+        store.write(state_dir, state)
 
 
 def process_alive(pid):

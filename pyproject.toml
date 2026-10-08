@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "agent-tracker"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["PySide6-Essentials"]
+dependencies = ["PySide6-Essentials", "PySide6-Addons"]  # Addons holds QtMultimedia, for the Alert sounds
 
 [project.optional-dependencies]
 dev = ["pytest"]
@@ -15,7 +15,7 @@ dev = ["pytest"]
 packages = ["agent_tracker"]
 
 [tool.setuptools.package-data]
-agent_tracker = ["qml/*.qml"]
+agent_tracker = ["qml/*.qml", "sounds/*.wav"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

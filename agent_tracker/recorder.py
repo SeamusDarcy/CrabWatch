@@ -30,7 +30,9 @@ def record(payload, state_dir, now, pid, env):
     # A finished Subagent never runs again; a late async hook must not revive it.
     if state["kind"] == "subagent" and state["status"] == DONE and event != "SubagentStart":
         return
-    if event == "UserPromptSubmit":
+    if event == "SessionStart":
+        state["acknowledged_at"] = now  # a fresh Session waiting for its first prompt is no Alert
+    elif event == "UserPromptSubmit":
         _set_status(state, WORKING, now)
         # A finished background Subagent comes back as a prompt; that is not the user.
         if not payload.get("prompt", "").startswith("<task-notification>"):
@@ -38,6 +40,7 @@ def record(payload, state_dir, now, pid, env):
     elif event in ("PreToolUse", "PostToolUse"):
         _set_status(state, WORKING, now)
         state["activity"] = activity(payload["tool_name"], payload.get("tool_input") or {})
+        state["acknowledged_at"] = now  # a tool running after a permission prompt means it was answered
     elif event == "Notification":
         if payload.get("notification_type") in WAITING_ON_USER:
             _set_status(state, NEEDS_INPUT, now)

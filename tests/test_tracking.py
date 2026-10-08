@@ -26,7 +26,7 @@ def feed(state_dir, data, now, pid=4242):
     recorder.record(data, state_dir, now=now, pid=pid, env={})
 
 
-def rows(state_dir, now=1000.0):
+def rows(state_dir, now=350.0):  # before a Done Main agent turns Idle
     return [(s.folder, s.main.status) for s in snapshot(load_all(state_dir), now)]
 
 
@@ -66,7 +66,7 @@ def test_event_before_session_start_still_creates_the_row(tmp_path):
     assert rows(tmp_path) == [("demo", "Working")]
 
 
-def activity_rows(state_dir, now=1000.0):
+def activity_rows(state_dir, now=350.0):  # before a Done Main agent turns Idle
     return [(s.folder, s.main.status, s.main.activity) for s in snapshot(load_all(state_dir), now)]
 
 
@@ -149,7 +149,7 @@ def test_subagent_events_do_not_change_the_main_agent(tmp_path):
     assert activity_rows(tmp_path) == [("demo", "Done", "reading spec.md")]
 
 
-def live_rows(state_dir, alive_pids, now=1000.0):
+def live_rows(state_dir, alive_pids, now=350.0):  # before a Done Main agent turns Idle
     sessions = model.load(state_dir, now, is_alive=lambda pid: pid in alive_pids)
     return [(s.folder, s.main.status) for s in sessions]
 
@@ -222,7 +222,7 @@ def test_hook_command_never_fails_when_state_folder_is_unwritable(tmp_path):
 SUB = "aab5886215cea38d6"
 
 
-def tree(state_dir, now=1000.0):
+def tree(state_dir, now=350.0):  # before a Done Main agent turns Idle
     """Each Session as (folder, status, [(description, status, activity) per Subagent])."""
     return [
         (s.folder, s.main.status, [(a.description, a.status, a.activity) for a in s.subagents])

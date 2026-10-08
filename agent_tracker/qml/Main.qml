@@ -52,6 +52,71 @@ Window {
         radius: 10
         color: "#d91e1e1e"
 
+        // Right click opens the menu. Left click: on a Row in the Full view it acknowledges the Alert;
+        // anywhere else it switches between the Compact view and the Full view.
+        // Above the views (z) so a scrolling ListView can't swallow clicks; wheel events still pass through.
+        MouseArea {
+            anchors.fill: parent
+            z: 1
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    menu.popup()
+                    return
+                }
+                const i = root.compact ? -1 : list.indexAt(mouse.x - list.x, mouse.y - list.y + list.contentY)
+                if (i >= 0)
+                    root.tracker.acknowledge(rows.get(i).key)
+                else
+                    root.pinner.toggleView()
+            }
+        }
+
+        Menu {
+            id: menu
+            popupType: Popup.Window  // may reach outside the small Tracker window
+            MenuItem {
+                text: "Mute"
+                checkable: true
+                checked: root.tracker.muted
+                onToggled: root.tracker.muted = checked
+            }
+            MenuItem {
+                text: root.compact ? "Full view" : "Compact view"
+                onTriggered: root.pinner.toggleView()
+            }
+            Menu {
+                id: pinMenu
+                title: "Pin to"
+                popupType: Popup.Window
+
+                Instantiator {
+                    model: root.pinner.screens
+                    delegate: Menu {
+                        id: screenMenu
+                        required property var modelData
+                        title: modelData.label
+                        popupType: Popup.Window
+
+                        Repeater {
+                            model: [["top-left", "Top left"], ["top-right", "Top right"],
+                                    ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]]
+                            MenuItem {
+                                required property var modelData
+                                text: modelData[1]
+                                checkable: true
+                                checked: root.pinner.screen === screenMenu.modelData.name
+                                         && root.pinner.corner === modelData[0]
+                                onTriggered: root.pinner.moveTo(screenMenu.modelData.name, modelData[0])
+                            }
+                        }
+                    }
+                    onObjectAdded: (index, object) => pinMenu.insertMenu(index, object)
+                    onObjectRemoved: (index, object) => pinMenu.removeMenu(object)
+                }
+            }
+        }
+
         ListView {
             id: list
             anchors.fill: parent
@@ -68,6 +133,8 @@ Window {
                 required property string activity
                 required property string status
                 required property string accessory
+                required property string alert
+                required property int alertRepeat
                 readonly property bool finished: subagent && status === "Done"
                 height: root.rowHeight
                 spacing: 6
@@ -79,7 +146,13 @@ Window {
                     from: 1; to: 0.2; duration: 4500
                 }
 
+                // Changes on entering an alerting Status and on each repeat; the sound plays on the same change.
+                readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
+                onAlertBeatChanged: if (alertBeat) crab.bounce()
+                Component.onCompleted: if (alertBeat) crab.bounce()
+
                 Crab {
+                    id: crab
                     anchors.verticalCenter: parent.verticalCenter
                     pixel: row.subagent ? 1 : 2
                     status: row.status
@@ -126,6 +199,8 @@ Window {
                     required property bool subagent
                     required property string status
                     required property string accessory
+                    required property string alert
+                    required property int alertRepeat
                     readonly property bool finished: subagent && status === "Done"
                     readonly property int gap: index === 0 ? 0 : subagent ? 2 : 8
                     width: gap + crab.width
@@ -135,6 +210,11 @@ Window {
                         running: slot.finished
                         from: 1; to: 0.2; duration: 4500
                     }
+
+                    // Same Alert beat as the Full view's Rows.
+                    readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
+                    onAlertBeatChanged: if (alertBeat) crab.bounce()
+                    Component.onCompleted: if (alertBeat) crab.bounce()
 
                     Crab {
                         id: crab
@@ -153,54 +233,6 @@ Window {
             anchors.centerIn: parent
             visible: rows.count === 0
             status: "Idle"
-        }
-
-        TapHandler {
-            onTapped: root.pinner.toggleView()
-        }
-        TapHandler {
-            acceptedButtons: Qt.RightButton
-            onTapped: menu.popup()
-        }
-    }
-
-    Menu {
-        id: menu
-        popupType: Popup.Window  // a separate surface, so it isn't clipped to the small Tracker
-
-        Menu {
-            id: pinMenu
-            title: "Pin to"
-            popupType: Popup.Window
-
-            Instantiator {
-                model: root.pinner.screens
-                delegate: Menu {
-                    id: screenMenu
-                    required property var modelData
-                    title: modelData.label
-                    popupType: Popup.Window
-
-                    Repeater {
-                        model: [["top-left", "Top left"], ["top-right", "Top right"],
-                                ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]]
-                        MenuItem {
-                            required property var modelData
-                            text: modelData[1]
-                            checkable: true
-                            checked: root.pinner.screen === screenMenu.modelData.name
-                                     && root.pinner.corner === modelData[0]
-                            onTriggered: root.pinner.moveTo(screenMenu.modelData.name, modelData[0])
-                        }
-                    }
-                }
-                onObjectAdded: (index, object) => pinMenu.insertMenu(index, object)
-                onObjectRemoved: (index, object) => pinMenu.removeMenu(object)
-            }
-        }
-        MenuItem {
-            text: root.compact ? "Full view" : "Compact view"
-            onTriggered: root.pinner.toggleView()
         }
     }
 }

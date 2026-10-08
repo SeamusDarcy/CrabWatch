@@ -26,11 +26,15 @@ def read(state_dir, session_id, agent_id=None):
 
 
 def write(state_dir, state):
-    path = _path(state_dir, state["session_id"], state.get("agent_id"))
+    write_json(_path(state_dir, state["session_id"], state.get("agent_id")), state)
+
+
+def write_json(path, data):
+    """Write atomically: to a temp file, then rename over the target."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".", suffix=".tmp")
     with os.fdopen(fd, "w") as f:
-        json.dump(state, f)
+        json.dump(data, f)
     os.replace(tmp, path)
 
 
