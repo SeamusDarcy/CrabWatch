@@ -170,6 +170,17 @@ Item {
             return { dx: 0, dy: 0, armsUp: false, legs: 0, eyesOpen: f % 32 > 1, mark: "" }
         }
     }
+    // An Alert: a few quick hops on top of the Status animation. Whole grid pixels keep it sharp.
+    property int hop: 0
+    function bounce() { bounceAnimation.restart() }
+    SequentialAnimation {
+        id: bounceAnimation
+        NumberAnimation { target: crab; property: "hop"; to: -4; duration: 120; easing.type: Easing.OutQuad }
+        NumberAnimation { target: crab; property: "hop"; to: 0; duration: 120; easing.type: Easing.InQuad }
+        NumberAnimation { target: crab; property: "hop"; to: -2; duration: 90; easing.type: Easing.OutQuad }
+        NumberAnimation { target: crab; property: "hop"; to: 0; duration: 90; easing.type: Easing.InQuad }
+    }
+
     onPoseChanged: canvas.requestPaint()
     onAccessoryChanged: canvas.requestPaint()
 
@@ -178,7 +189,7 @@ Item {
         width: crab.implicitWidth
         height: crab.implicitHeight
         x: crab.pose.dx * crab.pixel
-        y: crab.pose.dy * crab.pixel
+        y: (crab.pose.dy + crab.hop) * crab.pixel
         antialiasing: false
 
         function draw(ctx, rows, top, left) {

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Window
 
 Window {
@@ -47,6 +48,32 @@ Window {
         radius: 10
         color: "#d91e1e1e"
 
+        // Left click on a Row acknowledges its Alert; right click opens the menu.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    menu.popup()
+                    return
+                }
+                const i = list.indexAt(mouse.x - list.x, mouse.y - list.y + list.contentY)
+                if (i >= 0)
+                    root.tracker.acknowledge(rows.get(i).key)
+            }
+        }
+
+        Menu {
+            id: menu
+            popupType: Popup.Window  // may reach outside the small Tracker window
+            MenuItem {
+                text: "Mute"
+                checkable: true
+                checked: root.tracker.muted
+                onToggled: root.tracker.muted = checked
+            }
+        }
+
         ListView {
             id: list
             anchors.fill: parent
@@ -61,6 +88,8 @@ Window {
                 required property string activity
                 required property string status
                 required property string accessory
+                required property string alert
+                required property int alertRepeat
                 readonly property bool finished: subagent && status === "Done"
                 height: root.rowHeight
                 spacing: 6
@@ -72,7 +101,13 @@ Window {
                     from: 1; to: 0.2; duration: 4500
                 }
 
+                // Changes on entering an alerting Status and on each repeat; the sound plays on the same change.
+                readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
+                onAlertBeatChanged: if (alertBeat) crab.bounce()
+                Component.onCompleted: if (alertBeat) crab.bounce()
+
                 Crab {
+                    id: crab
                     anchors.verticalCenter: parent.verticalCenter
                     pixel: row.subagent ? 1 : 2
                     status: row.status

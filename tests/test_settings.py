@@ -1,0 +1,20 @@
+from agent_tracker import settings
+
+
+def test_defaults_when_nothing_is_saved(tmp_path):
+    assert settings.load(tmp_path / "settings.json") == {"idle_delay": 300, "alert_interval": 8, "muted": False}
+
+
+def test_saved_settings_come_back_on_the_next_launch(tmp_path):
+    path = tmp_path / "config" / "settings.json"
+    settings.save(path, {**settings.load(path), "muted": True})
+
+    assert settings.load(path)["muted"] is True
+    assert settings.load(path)["alert_interval"] == 8
+
+
+def test_a_broken_settings_file_falls_back_to_defaults(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text("{not json")
+
+    assert settings.load(path) == settings.DEFAULTS
