@@ -26,15 +26,18 @@ class Tracker(QObject):
 
     def refresh(self):
         sessions = model.load(self._state_dir, time.time(), model.process_alive)
-        rows = [
-            {
-                "folder": s.folder,
-                "activity": s.main.activity,
-                "status": s.main.status,
-                "accessory": s.main.accessory,
-            }
-            for s in sessions
-        ]
+        rows = []
+        for s in sessions:
+            for agent in (s.main, *s.subagents):
+                rows.append({
+                    # Stable per Agent, so QML can update Rows in place and keep animations running.
+                    "key": f"{s.session_id}.{agent.agent_id}",
+                    "subagent": agent.agent_id is not None,
+                    "label": agent.description if agent.agent_id else s.folder,
+                    "activity": agent.activity,
+                    "status": agent.status,
+                    "accessory": agent.accessory,
+                })
         if rows != self._rows:
             self._rows = rows
             self.rowsChanged.emit()

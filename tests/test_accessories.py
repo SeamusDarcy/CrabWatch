@@ -3,7 +3,6 @@
 from datetime import datetime
 
 from agent_tracker import recorder
-from agent_tracker.accessory import POOL, for_subagent
 from agent_tracker.model import snapshot
 from agent_tracker.store import load_all
 from test_tracking import payload
@@ -66,9 +65,18 @@ def test_only_one_open_session_wears_the_seasonal_accessory(tmp_path):
     assert december[1] == accessories(tmp_path, now=JUNE)[1]
 
 
-def test_subagent_accessory_differs_from_its_main_agent_and_is_stable():
-    for main in POOL + ["santa_hat"]:
-        picks = [for_subagent(main, f"agent{i}") for i in range(40)]
-        assert main not in picks
-        assert len(set(picks)) > 1
-        assert picks == [for_subagent(main, f"agent{i}") for i in range(40)]
+def test_subagent_accessory_differs_from_its_main_agent_and_is_stable(tmp_path):
+    start(tmp_path, "s1", "/w/demo")
+    for i in range(20):
+        data = payload("04-SubagentStart.json", session_id="s1", agent_id=f"agent{i}")
+        recorder.record(data, tmp_path, now=101.0 + i, pid=4242, env={})
+
+    def picks(now):
+        [session] = snapshot(load_all(tmp_path), now)
+        return session.main.accessory, [a.accessory for a in session.subagents]
+
+    for now in (JUNE, DECEMBER):
+        main, subagents = picks(now)
+        assert main not in subagents
+        assert len(set(subagents)) > 1
+    assert picks(JUNE + 60) == picks(JUNE)

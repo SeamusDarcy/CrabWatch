@@ -15,6 +15,33 @@ Window {
     flags: Qt.Window | Qt.FramelessWindowHint
     title: "Agent Tracker"
 
+    // Rows are updated in place by key, so delegates (and their Crab animations) survive refreshes.
+    ListModel { id: rows }
+
+    function syncRows() {
+        const fresh = root.tracker.rows
+        for (let i = 0; i < fresh.length; i++) {
+            let j = i
+            while (j < rows.count && rows.get(j).key !== fresh[i].key)
+                j++
+            if (j === rows.count) {
+                rows.insert(i, fresh[i])
+                continue
+            }
+            if (j !== i)
+                rows.move(j, i, 1)
+            rows.set(i, fresh[i])
+        }
+        if (rows.count > fresh.length)
+            rows.remove(fresh.length, rows.count - fresh.length)
+    }
+
+    Component.onCompleted: syncRows()
+    Connections {
+        target: root.tracker
+        function onRowsChanged() { root.syncRows() }
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: 10
@@ -25,36 +52,54 @@ Window {
             anchors.fill: parent
             anchors.margins: 8
             interactive: false
-            model: root.tracker.rows
+            model: rows
 
             delegate: Row {
-                required property var modelData
+                id: row
+                required property bool subagent
+                required property string label
+                required property string activity
+                required property string status
+                required property string accessory
+                readonly property bool finished: subagent && status === "Done"
                 height: root.rowHeight
                 spacing: 6
+                leftPadding: subagent ? 16 : 0
+
+                // A finished Subagent fades out; the model drops it after about 5 seconds.
+                NumberAnimation on opacity {
+                    running: row.finished
+                    from: 1; to: 0.2; duration: 4500
+                }
 
                 Crab {
                     anchors.verticalCenter: parent.verticalCenter
-                    status: modelData.status
-                    accessory: modelData.accessory
+                    pixel: row.subagent ? 1 : 2
+                    status: row.status
+                    accessory: row.accessory
+                    celebrating: row.finished
                 }
                 Text {
-                    width: 64
+                    width: row.subagent ? 54 : 64
+                    visible: text !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.folder
+                    text: row.label
+                    textFormat: Text.PlainText
                     color: "white"
                     elide: Text.ElideRight
                 }
                 Text {
                     width: 86
                     anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.activity
+                    text: row.activity
+                    textFormat: Text.PlainText
                     color: "#aaaaaa"
                     elide: Text.ElideRight
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.status
-                    color: modelData.status === "Working" ? root.accent : "#aaaaaa"
+                    text: row.status
+                    color: row.status === "Working" ? root.accent : "#aaaaaa"
                 }
             }
         }
