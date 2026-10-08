@@ -73,6 +73,18 @@ def test_install_adds_app_menu_launcher(paths):
     assert f'Exec="{PYTHON}" -P -m agent_tracker.app' in text
 
 
+def test_launcher_offers_a_toggle_view_action_for_a_global_shortcut(paths):
+    settings, apps = paths
+
+    install(settings, apps, PYTHON)
+
+    text = (apps / "agent-tracker.desktop").read_text()
+    assert "Actions=toggle-view;" in text
+    action = text.split("[Desktop Action toggle-view]\n", 1)[1]
+    assert "Name=Toggle Compact/Full view" in action
+    assert f'Exec="{PYTHON}" -P -m agent_tracker.app --toggle-view' in action
+
+
 def test_hook_and_launcher_quote_a_python_path_with_spaces(paths):
     settings, apps = paths
     python = "/home/me/My Tools/venv/bin/python"

@@ -26,15 +26,22 @@ def install(settings_path, apps_dir, python):
         shutil.copy2(settings_path, backup)
     _save(settings_path, settings)
 
+    app = f"{_desktop_quote(python)} -P -m agent_tracker.app"
+    # Plasma lets the user bind a global shortcut to a launcher action in System Settings > Shortcuts.
     launcher = (
         "[Desktop Entry]\n"
         "Type=Application\n"
         "Name=Agent Tracker\n"
         "Comment=See every Claude Code agent at a glance\n"
-        f"Exec={_desktop_quote(python)} -P -m agent_tracker.app\n"
+        f"Exec={app}\n"
         "Icon=utilities-system-monitor\n"
         "Categories=Development;\n"
         "StartupWMClass=agent-tracker\n"
+        "Actions=toggle-view;\n"
+        "\n"
+        "[Desktop Action toggle-view]\n"
+        "Name=Toggle Compact/Full view\n"
+        f"Exec={app} --toggle-view\n"
     )
     _write_if_changed(Path(apps_dir) / LAUNCHER, launcher)
 
