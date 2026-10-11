@@ -15,7 +15,7 @@ dev = ["pytest"]
 packages = ["agent_tracker"]
 
 [tool.setuptools.package-data]
-agent_tracker = ["qml/*.qml", "sounds/*.wav"]
+agent_tracker = ["qml/*.qml", "sounds/*.wav", "*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

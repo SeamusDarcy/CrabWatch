@@ -48,7 +48,7 @@ Window {
         radius: 10
         color: "#d91e1e1e"
 
-        // Left click on a Row acknowledges its Alert; right click opens the menu.
+        // Left click on a Row acknowledges its Alert and jumps to its Session; right click opens the menu.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -59,7 +59,7 @@ Window {
                 }
                 const i = list.indexAt(mouse.x - list.x, mouse.y - list.y + list.contentY)
                 if (i >= 0)
-                    root.tracker.acknowledge(rows.get(i).key)
+                    root.tracker.jumpTo(rows.get(i).key)
             }
         }
 
