@@ -1,6 +1,6 @@
 """Pinned mode: the KWin rule file merge and where the Pin puts the Tracker."""
 
-from agent_tracker.pin import Screen, place, pinned_rule, write_rule
+from agent_tracker.pin import Screen, place, pinned_rule, window_rule, write_rule
 
 USER_RULES = """\
 [General]
@@ -114,3 +114,21 @@ def test_an_unplugged_screen_falls_back_to_the_primary_screen():
 
 def test_no_saved_pin_means_top_right_of_the_primary_screen():
     assert place(SCREENS, PRIMARY, None, None, SIZE) == (3552, 8)
+
+
+def test_window_mode_rule_turns_the_pin_off_but_starts_on_the_saved_screen(tmp_path):
+    rc = tmp_path / "kwinrulesrc"
+    write_rule(rc, pinned_rule(1900, 0))
+
+    write_rule(rc, window_rule(SCREENS, PRIMARY, "eDP-1"))
+
+    ours = groups(rc)["agent-tracker"]
+    # Forced off: "don't affect" would leave the pinned window above and out of the taskbar.
+    for flag in ("above", "skiptaskbar", "skipswitcher"):
+        assert ours[flag] == "false" and ours[flag + "rule"] == "2"
+    # Applied only when the window opens, so the user can still move it.
+    assert ours["position"] == "40,1120" and ours["positionrule"] == "3"
+
+
+def test_window_mode_on_an_unplugged_screen_opens_on_the_primary_screen():
+    assert window_rule(SCREENS, PRIMARY, "HDMI-1")["position"] == "1960,40"

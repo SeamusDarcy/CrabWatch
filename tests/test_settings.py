@@ -5,6 +5,7 @@ def test_defaults_when_nothing_is_saved(tmp_path):
     assert settings.load(tmp_path / "settings.json") == {
         "idle_delay": 300, "alert_interval": 8, "muted": False,
         "view": "full", "pin_screen": "", "pin_corner": "top-right",
+        "mode": "pinned", "window_width": 960, "window_height": 640, "window_screen": "",
     }
 
 

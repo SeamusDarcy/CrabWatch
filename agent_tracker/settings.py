@@ -13,6 +13,10 @@ DEFAULTS = {
     "view": "full",  # Pinned mode's view: "full" or "compact"
     "pin_screen": "",  # screen connector name such as DP-5; empty means the primary screen
     "pin_corner": "top-right",
+    "mode": "pinned",  # "pinned" or "window"
+    "window_width": 960,  # Window mode's size and screen, as last left
+    "window_height": 640,
+    "window_screen": "",  # empty means the primary screen
 }
 
 
