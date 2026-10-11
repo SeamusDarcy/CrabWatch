@@ -60,6 +60,21 @@ def test_sessions_are_listed_in_start_order(tmp_path):
     assert rows(tmp_path) == [("first", "Working"), ("second", "Done")]
 
 
+def test_session_remembers_where_it_runs_in_zellij(tmp_path):
+    env = {"ZELLIJ_SESSION_NAME": "quiet-tomato", "ZELLIJ_PANE_ID": "2"}
+    recorder.record(payload("01-SessionStart.json"), tmp_path, now=100.0, pid=4242, env=env)
+
+    [session] = snapshot(load_all(tmp_path), 101.0)
+    assert (session.zellij_session, session.zellij_pane) == ("quiet-tomato", "2")
+
+
+def test_session_outside_zellij_has_no_zellij_ids(tmp_path):
+    feed(tmp_path, payload("01-SessionStart.json"), now=100.0)
+
+    [session] = snapshot(load_all(tmp_path), 101.0)
+    assert (session.zellij_session, session.zellij_pane) == (None, None)
+
+
 def test_event_before_session_start_still_creates_the_row(tmp_path):
     feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
 

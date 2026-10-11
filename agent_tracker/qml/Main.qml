@@ -52,8 +52,8 @@ Window {
         radius: 10
         color: "#d91e1e1e"
 
-        // Right click opens the menu. Left click: on a Row in the Full view it acknowledges the Alert;
-        // anywhere else it switches between the Compact view and the Full view.
+        // Right click opens the menu. Left click on a Row in the Full view acknowledges its Alert and
+        // jumps to its Session; anywhere else it switches between the Compact view and the Full view.
         // Above the views (z) so a scrolling ListView can't swallow clicks; wheel events still pass through.
         MouseArea {
             anchors.fill: parent
@@ -66,7 +66,7 @@ Window {
                 }
                 const i = root.compact ? -1 : list.indexAt(mouse.x - list.x, mouse.y - list.y + list.contentY)
                 if (i >= 0)
-                    root.tracker.acknowledge(rows.get(i).key)
+                    root.tracker.jumpTo(rows.get(i).key)
                 else
                     root.pinner.toggleView()
             }

@@ -12,7 +12,7 @@ from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
-from agent_tracker import model, pin, settings, store
+from agent_tracker import jump, model, pin, settings, store
 
 REFRESH_MS = 1000
 SOUNDS = Path(__file__).parent / "sounds"
@@ -29,6 +29,7 @@ class Tracker(QObject):
         self.settings = settings.load(settings_path)
         self._rows = []
         self._agents = {}  # Row key -> (session_id, agent_id)
+        self._zellij = {}  # Row key -> (zellij session, zellij pane) of its Session
         self._alerts_played = {}  # Row key -> the (Status, repeat) last played
         self._sounds = {}
         for status, name in (("Done", "done.wav"), ("Needs input", "needs_input.wav")):
@@ -40,12 +41,13 @@ class Tracker(QObject):
     def refresh(self):
         sessions = model.load(self._state_dir, time.time(), model.process_alive, self.settings)
         rows = []
-        self._agents = {}
+        self._agents, self._zellij = {}, {}
         for s in sessions:
             for agent in (s.main, *s.subagents):
                 # Stable per Agent, so QML can update Rows in place and keep animations running.
                 key = f"{s.session_id}.{agent.agent_id}"
                 self._agents[key] = (s.session_id, agent.agent_id)
+                self._zellij[key] = (s.zellij_session, s.zellij_pane)
                 rows.append({
                     "key": key,
                     "subagent": agent.agent_id is not None,
@@ -84,6 +86,13 @@ class Tracker(QObject):
         if key in self._agents:
             model.acknowledge(self._state_dir, *self._agents[key], now=time.time())
             self.refresh()
+
+    @Slot(str)
+    def jumpTo(self, key):
+        """Acknowledge first, so the click stops the Alert even when the jump fails."""
+        self.acknowledge(key)
+        if key in self._zellij:
+            jump.jump(*self._zellij[key])
 
     def _get_muted(self):
         return self.settings["muted"]

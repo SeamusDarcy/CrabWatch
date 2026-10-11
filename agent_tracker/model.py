@@ -61,6 +61,8 @@ class Session:
     folder: str
     main: Agent
     subagents: tuple = ()
+    zellij_session: str | None = None  # where the Session runs, for the jump
+    zellij_pane: str | None = None
 
 
 def snapshot(states, now, settings=None):
@@ -78,6 +80,8 @@ def snapshot(states, now, settings=None):
                 if s.get("kind") == "subagent" and s["session_id"] == main["session_id"]
                 and not _faded(s, now)
             ),
+            main.get("zellij_session"),
+            main.get("zellij_pane"),
         )
         for main, pick in zip(mains, picks)
     ]
