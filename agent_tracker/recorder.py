@@ -12,6 +12,7 @@ from agent_tracker.model import activity
 WORKING = "Working"
 DONE = "Done"
 NEEDS_INPUT = "Needs input"
+RECENT = 5  # Activities kept for Window mode's Cards
 WAITING_ON_USER = {
     "permission_prompt", "agent_needs_input", "elicitation_dialog", "elicitation_url_dialog",
 }
@@ -40,6 +41,9 @@ def record(payload, state_dir, now, pid, env):
     elif event in ("PreToolUse", "PostToolUse"):
         _set_status(state, WORKING, now)
         state["activity"] = activity(payload["tool_name"], payload.get("tool_input") or {})
+        recent = state.get("recent", [])
+        if not recent or recent[0] != state["activity"]:  # PostToolUse repeats its PreToolUse
+            state["recent"] = [state["activity"], *recent][:RECENT]
         state["acknowledged_at"] = now  # a tool running after a permission prompt means it was answered
     elif event == "Notification":
         if payload.get("notification_type") in WAITING_ON_USER:

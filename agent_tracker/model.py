@@ -27,6 +27,8 @@ class Agent:
     agent_id: str | None = None  # None for a Main agent
     alert: str = "inactive"  # due, silenced or inactive
     alert_repeat: int = 0  # counts up once per repeat interval; the UI replays the Alert on each change
+    seconds_in_status: float = 0
+    recent: tuple = ()  # the last few Activities, newest first
 
 
 def activity(tool_name, tool_input):
@@ -45,6 +47,14 @@ def activity(tool_name, tool_input):
     if tool_name in ("Agent", "Task"):
         return "delegating"
     return tool_name.lower()
+
+
+def short_duration(seconds):
+    """Time in Status as the UI shows it, e.g. "45s", "2m", "1h"."""
+    for unit, size in (("h", 3600), ("m", 60)):
+        if seconds >= size:
+            return f"{int(seconds // size)}{unit}"
+    return f"{int(seconds)}s"
 
 
 def _command_activity(command):
@@ -94,12 +104,14 @@ def _faded(subagent, now):
 def _agent(state, pick, now, settings):
     status = state["status"]
     in_status = now - state["status_since"]
+    seconds_in_status = in_status
     if status == "Done" and state["kind"] == "main" and in_status >= settings["idle_delay"]:
         status = "Idle"
+        seconds_in_status = in_status - settings["idle_delay"]
     return Agent(
         status, state.get("activity", ""), state.get("description", ""),
         pick, state.get("agent_id"), _alert(state, status, in_status),
-        int(in_status // settings["alert_interval"]),
+        int(in_status // settings["alert_interval"]), seconds_in_status, tuple(state.get("recent", ())),
     )
 
 

@@ -81,6 +81,56 @@ def test_event_before_session_start_still_creates_the_row(tmp_path):
     assert rows(tmp_path) == [("demo", "Working")]
 
 
+def test_snapshot_tells_how_long_an_agent_has_been_in_its_status(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, tool_event("Grep", {"pattern": "x"}), now=130.0)  # still Working: the clock keeps running
+    feed(tmp_path, payload("13-Notification.json", notification_type="permission_prompt"), now=200.0)
+
+    [session] = snapshot(load_all(tmp_path), 320.0)
+    assert (session.main.status, session.main.seconds_in_status) == ("Needs input", 120.0)
+
+
+def test_idle_time_counts_from_when_the_agent_fell_asleep(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("11-Stop.json"), now=200.0)
+
+    [session] = snapshot(load_all(tmp_path), 200.0 + 300 + 90)
+    assert (session.main.status, session.main.seconds_in_status) == ("Idle", 90.0)
+
+
+def test_recent_activities_newest_first_without_repeats(tmp_path):
+    for i, (fixture, tool, path) in enumerate([
+        ("03-PreToolUse.json", "Read", "/w/a.py"),
+        ("05-PostToolUse.json", "Read", "/w/a.py"),  # the same tool call finishing
+        ("03-PreToolUse.json", "Edit", "/w/a.py"),
+        ("03-PreToolUse.json", "Edit", "/w/b.py"),
+        ("03-PreToolUse.json", "Read", "/w/c.py"),
+        ("03-PreToolUse.json", "Read", "/w/d.py"),
+        ("03-PreToolUse.json", "Read", "/w/e.py"),
+    ]):
+        feed(tmp_path, tool_event(tool, {"file_path": path}, fixture=fixture), now=100.0 + i)
+
+    [session] = snapshot(load_all(tmp_path), 120.0)
+    assert session.main.recent == ("reading e.py", "reading d.py", "reading c.py", "editing b.py", "editing a.py")
+
+
+def test_subagent_activities_stay_with_the_subagent(tmp_path):
+    feed(tmp_path, payload("02-UserPromptSubmit.json"), now=100.0)
+    feed(tmp_path, payload("04-SubagentStart.json"), now=101.0)
+    agent_id = payload("04-SubagentStart.json")["agent_id"]
+    feed(tmp_path, tool_event("Grep", {}, agent_id=agent_id), now=102.0)
+
+    [session] = snapshot(load_all(tmp_path), 103.0)
+    assert session.main.recent == ()
+    assert session.subagents[0].recent == ("searching",)
+
+
+def test_time_in_status_is_shown_in_short_words():
+    assert [model.short_duration(s) for s in (0, 59, 60, 150, 3599, 3600, 7300)] == [
+        "0s", "59s", "1m", "2m", "59m", "1h", "2h",
+    ]
+
+
 def activity_rows(state_dir, now=350.0):  # before a Done Main agent turns Idle
     return [(s.folder, s.main.status, s.main.activity) for s in snapshot(load_all(state_dir), now)]
 
