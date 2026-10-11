@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, QUrl, Signal, Slot
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QWindow
 from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
@@ -50,6 +50,7 @@ class Tracker(QObject):
                 self._zellij[key] = (s.zellij_session, s.zellij_pane)
                 rows.append({
                     "key": key,
+                    "session": s.session_id,
                     "subagent": agent.agent_id is not None,
                     "label": agent.description if agent.agent_id else s.folder,
                     "activity": agent.activity,
@@ -57,6 +58,8 @@ class Tracker(QObject):
                     "accessory": agent.accessory,
                     "alert": agent.alert,
                     "alertRepeat": agent.alert_repeat,
+                    "since": model.short_duration(agent.seconds_in_status),
+                    "recent": "\n".join(agent.recent),
                 })
         self._play_sounds(rows)
         if rows != self._rows:
@@ -110,7 +113,10 @@ class Tracker(QObject):
 
 
 class Pinner(QObject):
-    """Pinned mode: keeps the KWin rule in step with the Pin, the screens and the window size."""
+    """Keeps the KWin rule in step with the mode, the Pin, the screens and the window size.
+
+    In Window mode it also remembers the window's size and screen.
+    """
 
     changed = Signal()
 
@@ -129,8 +135,9 @@ class Pinner(QObject):
 
     def attach(self, window):
         self._window = window
-        window.widthChanged.connect(self._timer.start)
-        window.heightChanged.connect(self._timer.start)
+        # Through a lambda: connected directly, the signal's value would become the timer's interval.
+        for signal in (window.widthChanged, window.heightChanged, window.screenChanged):
+            signal.connect(lambda *_: self._timer.start())
         self._apply()
 
     @Property(bool, notify=changed)
@@ -152,6 +159,28 @@ class Pinner(QObject):
     def corner(self):
         return self._tracker.settings["pin_corner"]
 
+    @Property(bool, notify=changed)
+    def windowMode(self):
+        return self._tracker.settings["mode"] == "window"
+
+    @Property(int, notify=changed)
+    def windowWidth(self):
+        return self._tracker.settings["window_width"]
+
+    @Property(int, notify=changed)
+    def windowHeight(self):
+        return self._tracker.settings["window_height"]
+
+    @Slot()
+    def toggleMode(self):
+        self._set_mode("pinned" if self.windowMode else "window")
+
+    def _set_mode(self, mode):
+        self._tracker.settings["mode"] = mode
+        self._tracker.save_settings()
+        self.changed.emit()  # QML resizes the window for the new mode here
+        self._apply()
+
     @Slot()
     def toggleView(self):
         self._tracker.settings["view"] = "full" if self.compact else "compact"
@@ -160,10 +189,9 @@ class Pinner(QObject):
 
     @Slot(str, str)
     def moveTo(self, screen, corner):
+        """Choosing a Pin also returns to Pinned mode."""
         self._tracker.settings.update(pin_screen=screen, pin_corner=corner)
-        self._tracker.save_settings()
-        self.changed.emit()
-        self._apply()
+        self._set_mode("pinned")
 
     def _screens_changed(self, *_):
         self.changed.emit()
@@ -175,12 +203,25 @@ class Pinner(QObject):
         screens = [pin.Screen(s.name(), *s.geometry().getRect()) for s in self._app.screens()]
         size = (self._window.width(), self._window.height())
         primary = self._app.primaryScreen().name()
-        saved = self._tracker.settings["pin_screen"]
-        rule = pin.pinned_rule(*pin.place(screens, primary, saved, self.corner, size))
+        if self.windowMode:
+            if self._window.isVisible():  # before it maps, its screen is not yet the one KWin puts it on
+                self._remember_window(size)
+            rule = pin.window_rule(screens, primary, self._tracker.settings["window_screen"])
+        else:
+            saved = self._tracker.settings["pin_screen"]
+            rule = pin.pinned_rule(*pin.place(screens, primary, saved, self.corner, size))
         if rule != self._written:
             pin.write_rule(self._rules_path, rule)
             self._reload_kwin()
             self._written = rule
+
+    def _remember_window(self, size):
+        remembered = {"window_screen": self._window.screen().name()}
+        if self._window.visibility() != QWindow.Visibility.FullScreen:
+            remembered.update(window_width=size[0], window_height=size[1])
+        if any(self._tracker.settings[k] != v for k, v in remembered.items()):
+            self._tracker.settings.update(remembered)
+            self._tracker.save_settings()
 
 
 def reload_kwin():

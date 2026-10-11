@@ -172,12 +172,13 @@ Item {
     }
     // An Alert: a few quick hops on top of the Status animation. Whole grid pixels keep it sharp.
     property int hop: 0
+    property int bounceHeight: 4  // grid pixels; Window mode uses a bigger bounce
     function bounce() { bounceAnimation.restart() }
     SequentialAnimation {
         id: bounceAnimation
-        NumberAnimation { target: crab; property: "hop"; to: -4; duration: 120; easing.type: Easing.OutQuad }
+        NumberAnimation { target: crab; property: "hop"; to: -crab.bounceHeight; duration: 120; easing.type: Easing.OutQuad }
         NumberAnimation { target: crab; property: "hop"; to: 0; duration: 120; easing.type: Easing.InQuad }
-        NumberAnimation { target: crab; property: "hop"; to: -2; duration: 90; easing.type: Easing.OutQuad }
+        NumberAnimation { target: crab; property: "hop"; to: -Math.round(crab.bounceHeight / 2); duration: 90; easing.type: Easing.OutQuad }
         NumberAnimation { target: crab; property: "hop"; to: 0; duration: 90; easing.type: Easing.InQuad }
     }
 
