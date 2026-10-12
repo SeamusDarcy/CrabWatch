@@ -258,7 +258,7 @@ Window {
                 Text {
                     width: 76
                     anchors.verticalCenter: parent.verticalCenter
-                    text: row.activity
+                    text: row.activity.replace(/^running /, "")  // the column is too narrow for the verb
                     textFormat: Text.PlainText
                     color: Theme.secondaryLabel
                     font.pixelSize: 12
