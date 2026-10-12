@@ -4,7 +4,7 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import date
-from pathlib import PurePath
+from pathlib import Path, PurePath
 
 from agent_tracker import accessory, settings as settings_module, store
 
@@ -13,6 +13,16 @@ TEST_COMMAND = re.compile(
     r"|\b(npm|yarn|pnpm|cargo|go|make|mvn|gradle|dotnet)\s+(run\s+)?test\b"
 )
 
+
+# Statuses, as the state files and the UI spell them.
+WORKING = "Working"
+DONE = "Done"
+NEEDS_INPUT = "Needs input"
+IDLE = "Idle"
+# Alert kinds: due plays sound and animation, silenced only animates.
+DUE = "due"
+SILENCED = "silenced"
+INACTIVE = "inactive"
 
 SUBAGENT_FADE_SECONDS = 5
 NEEDS_INPUT_SOUND_SECONDS = 300  # after this a Needs input Alert keeps animating but goes quiet
@@ -25,7 +35,7 @@ class Agent:
     description: str = ""
     accessory: str = ""
     agent_id: str | None = None  # None for a Main agent
-    alert: str = "inactive"  # due, silenced or inactive
+    alert: str = INACTIVE
     alert_repeat: int = 0  # counts up once per repeat interval; the UI replays the Alert on each change
     seconds_in_status: float = 0
     recent: tuple = ()  # the last few Activities, newest first
@@ -73,6 +83,7 @@ class Session:
     subagents: tuple = ()
     zellij_session: str | None = None  # where the Session runs, for the jump
     zellij_pane: str | None = None
+    pid: int | None = None  # the Session's claude process
 
 
 def snapshot(states, now, settings=None):
@@ -82,49 +93,56 @@ def snapshot(states, now, settings=None):
     picks = accessory.for_main_agents([m["folder"] for m in mains], date.fromtimestamp(now))
     return [
         Session(
-            main["session_id"],
-            main["folder"],
-            _agent(main, pick, now, settings),
-            tuple(
+            session_id=main["session_id"],
+            folder=main["folder"],
+            main=_agent(main, pick, now, settings),
+            subagents=tuple(
                 _agent(s, accessory.for_subagent(pick, s["agent_id"]), now, settings) for s in in_start_order
                 if s.get("kind") == "subagent" and s["session_id"] == main["session_id"]
                 and not _faded(s, now)
             ),
-            main.get("zellij_session"),
-            main.get("zellij_pane"),
+            zellij_session=main.get("zellij_session"),
+            zellij_pane=main.get("zellij_pane"),
+            pid=main.get("pid"),
         )
         for main, pick in zip(mains, picks)
     ]
 
 
 def _faded(subagent, now):
-    return subagent["status"] == "Done" and now - subagent["status_since"] >= SUBAGENT_FADE_SECONDS
+    return subagent["status"] == DONE and now - subagent["status_since"] >= SUBAGENT_FADE_SECONDS
 
 
 def _agent(state, pick, now, settings):
     status = state["status"]
     in_status = now - state["status_since"]
     seconds_in_status = in_status
-    if status == "Done" and state["kind"] == "main" and in_status >= settings["idle_delay"]:
-        status = "Idle"
+    if status == DONE and state["kind"] == "main" and in_status >= settings["idle_delay"]:
+        status = IDLE
         seconds_in_status = in_status - settings["idle_delay"]
     return Agent(
-        status, state.get("activity", ""), state.get("description", ""),
-        pick, state.get("agent_id"), _alert(state, status, in_status),
-        int(in_status // settings["alert_interval"]), seconds_in_status, tuple(state.get("recent", ())),
+        status=status,
+        activity=state.get("activity", ""),
+        description=state.get("description", ""),
+        accessory=pick,
+        agent_id=state.get("agent_id"),
+        alert=_alert(state, status, in_status),
+        alert_repeat=int(in_status // settings["alert_interval"]),
+        seconds_in_status=seconds_in_status,
+        recent=tuple(state.get("recent", ())),
     )
 
 
 def _alert(state, status, in_status):
     acknowledged = state.get("acknowledged_at")
     if acknowledged is not None and acknowledged >= state["status_since"]:
-        return "inactive"
-    if status == "Needs input":
-        return "silenced" if in_status >= NEEDS_INPUT_SOUND_SECONDS else "due"
+        return INACTIVE
+    if status == NEEDS_INPUT:
+        return SILENCED if in_status >= NEEDS_INPUT_SOUND_SECONDS else DUE
     # A finished Subagent celebrates once instead of alerting.
-    if status == "Done" and state["kind"] == "main":
-        return "due"
-    return "inactive"
+    if status == DONE and state["kind"] == "main":
+        return DUE
+    return INACTIVE
 
 
 def load(state_dir, now, is_alive, settings=None):
@@ -154,3 +172,15 @@ def process_alive(pid):
     except PermissionError:
         pass  # exists, owned by another user
     return True
+
+
+def ancestors(pid):
+    """pid, its parent, its grandparent and so on, up to but not including init."""
+    while pid and pid > 1:
+        yield pid
+        try:
+            # Field 4 of /proc/<pid>/stat is the parent pid; split after the "(comm)" part.
+            stat = Path(f"/proc/{pid}/stat").read_text()
+            pid = int(stat.rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            return

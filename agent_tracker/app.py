@@ -29,10 +29,10 @@ class Tracker(QObject):
         self.settings = settings.load(settings_path)
         self._rows = []
         self._agents = {}  # Row key -> (session_id, agent_id)
-        self._zellij = {}  # Row key -> (zellij session, zellij pane) of its Session
+        self._places = {}  # Row key -> (pid, zellij session, zellij pane) of its Session, for the jump
         self._alerts_played = {}  # Row key -> the (Status, repeat) last played
         self._sounds = {}
-        for status, name in (("Done", "done.wav"), ("Needs input", "needs_input.wav")):
+        for status, name in ((model.DONE, "done.wav"), (model.NEEDS_INPUT, "needs_input.wav")):
             self._sounds[status] = QSoundEffect(self, source=QUrl.fromLocalFile(str(SOUNDS / name)), volume=0.6)
         self._timer = QTimer(self, interval=REFRESH_MS, timeout=self.refresh)
         self._timer.start()
@@ -41,13 +41,13 @@ class Tracker(QObject):
     def refresh(self):
         sessions = model.load(self._state_dir, time.time(), model.process_alive, self.settings)
         rows = []
-        self._agents, self._zellij = {}, {}
+        self._agents, self._places = {}, {}
         for s in sessions:
             for agent in (s.main, *s.subagents):
                 # Stable per Agent, so QML can update Rows in place and keep animations running.
                 key = f"{s.session_id}.{agent.agent_id}"
                 self._agents[key] = (s.session_id, agent.agent_id)
-                self._zellij[key] = (s.zellij_session, s.zellij_pane)
+                self._places[key] = (s.pid, s.zellij_session, s.zellij_pane)
                 rows.append({
                     "key": key,
                     "session": s.session_id,
@@ -70,10 +70,10 @@ class Tracker(QObject):
         """One sound per Alert kind on each new repeat. QML bounces the Crab on the same change."""
         played, to_play = {}, set()
         for row in rows:
-            if row["alert"] == "inactive":
+            if row["alert"] == model.INACTIVE:
                 continue
             played[row["key"]] = (row["status"], row["alertRepeat"])
-            if row["alert"] == "due" and played[row["key"]] != self._alerts_played.get(row["key"]):
+            if row["alert"] == model.DUE and played[row["key"]] != self._alerts_played.get(row["key"]):
                 to_play.add(row["status"])
         self._alerts_played = played
         if not self.settings["muted"]:
@@ -94,8 +94,8 @@ class Tracker(QObject):
     def jumpTo(self, key):
         """Acknowledge first, so the click stops the Alert even when the jump fails."""
         self.acknowledge(key)
-        if key in self._zellij:
-            jump.jump(*self._zellij[key])
+        if key in self._places:
+            jump.to_session(*self._places[key])
 
     def _get_muted(self):
         return self.settings["muted"]

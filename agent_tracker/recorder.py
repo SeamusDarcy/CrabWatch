@@ -7,11 +7,8 @@ import time
 from pathlib import Path
 
 from agent_tracker import store
-from agent_tracker.model import activity
+from agent_tracker.model import DONE, NEEDS_INPUT, WORKING, activity, ancestors
 
-WORKING = "Working"
-DONE = "Done"
-NEEDS_INPUT = "Needs input"
 RECENT = 5  # Activities kept for Window mode's Cards
 WAITING_ON_USER = {
     "permission_prompt", "agent_needs_input", "elicitation_dialog", "elicitation_url_dialog",
@@ -100,15 +97,11 @@ def _agent_state(payload, state_dir, now, pid, env):
 
 def claude_pid():
     """The nearest ancestor process named `claude`, else the parent."""
-    pid = os.getppid()
-    while pid > 1:
+    for pid in ancestors(os.getppid()):
         try:
             if Path(f"/proc/{pid}/comm").read_text().strip() == "claude":
                 return pid
-            # Field 4 of /proc/<pid>/stat is the parent pid; split after the "(comm)" part.
-            stat = Path(f"/proc/{pid}/stat").read_text()
-            pid = int(stat.rsplit(")", 1)[1].split()[1])
-        except (OSError, ValueError, IndexError):
+        except OSError:
             break
     return os.getppid()
 
