@@ -12,8 +12,8 @@ Menu {
 
     background: Rectangle {
         radius: 8
-        color: "#f22a2a2c"
-        border.color: "#26ffffff"
+        color: Theme.menuBackground
+        border.color: Theme.hairline
         border.width: 1
     }
 }

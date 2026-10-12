@@ -69,16 +69,13 @@ Window {
         function onRowsChanged() { root.syncRows() }
     }
 
-    // A dark translucent panel with a hairline edge, like a macOS HUD window. The Compact view is a pill.
+    // A dark translucent panel with a hairline edge, like the terminal. The Compact view is a pill.
     Rectangle {
         anchors.fill: parent
         radius: root.fullScreen ? 0 : !root.windowMode && root.compact ? height / 2 : Theme.radius
         border.color: Theme.hairline
         border.width: 1
-        gradient: Gradient {
-            GradientStop { position: 0; color: "#eb303033" }
-            GradientStop { position: 1; color: "#e61c1c1e" }
-        }
+        color: Theme.background
 
         // Right click opens the menu. Pinned mode: left click on a Row in the Full view acknowledges its
         // Alert and jumps to its Session; anywhere else it switches between the Compact view and the Full view.

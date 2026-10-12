@@ -8,7 +8,7 @@ MenuItem {
     leftPadding: 22
     rightPadding: 18
 
-    readonly property color textColor: !enabled ? Theme.tertiaryLabel : highlighted ? "white" : Theme.label
+    readonly property color textColor: !enabled ? Theme.tertiaryLabel : highlighted ? Theme.background : Theme.label
 
     indicator: Text {
         x: 7

@@ -261,7 +261,7 @@ def main():
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Agent Tracker")
     app.setDesktopFileName("agent-tracker")  # Wayland app id; KWin rules match on it
-    app.setFont(QFont("Inter"))  # the closest installed match to the macOS system font
+    app.setFont(QFont("JetBrainsMono Nerd Font"))  # the terminal's font
     QQuickStyle.setStyle("Basic")  # a style whose menus can be restyled
     tracker = Tracker(store.default_dir(), settings.default_path())
 
