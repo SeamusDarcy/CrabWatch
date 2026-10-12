@@ -7,10 +7,11 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, QUrl, Signal, Slot
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
-from PySide6.QtGui import QGuiApplication, QWindow
+from PySide6.QtGui import QFont, QGuiApplication, QWindow
 from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuickControls2 import QQuickStyle
 
 from agent_tracker import jump, model, pin, settings, store
 
@@ -260,6 +261,8 @@ def main():
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Agent Tracker")
     app.setDesktopFileName("agent-tracker")  # Wayland app id; KWin rules match on it
+    app.setFont(QFont("Inter"))  # the closest installed match to the macOS system font
+    QQuickStyle.setStyle("Basic")  # a style whose menus can be restyled
     tracker = Tracker(store.default_dir(), settings.default_path())
 
     if override := os.environ.get("AGENT_TRACKER_KWINRULESRC"):

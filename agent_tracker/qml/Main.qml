@@ -7,20 +7,17 @@ Window {
     required property QtObject tracker
     required property QtObject windowLayout
 
-    readonly property color accent: "#D97757"
-    readonly property int rowHeight: 28
+    readonly property int rowHeight: 30
     readonly property int maxRows: 8
     readonly property bool compact: windowLayout.compact
     readonly property bool windowMode: windowLayout.windowMode
     readonly property bool fullScreen: visibility === Window.FullScreen
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
-    readonly property int pinnedWidth: rows.count === 0 ? 48 : compact ? crabs.width + 16 : 280
-    readonly property int pinnedHeight: rows.count === 0 ? 44 : compact ? 36 : Math.min(rows.count, maxRows) * rowHeight + 16
+    readonly property int pinnedWidth: rows.count === 0 ? 48 : compact ? crabs.width + 24 : 280
+    readonly property int pinnedHeight: rows.count === 0 ? 44 : compact ? 36 : Math.min(rows.count, maxRows) * rowHeight + 12
     // Window mode: the user sizes the window, starting from the size it was last left at.
     // Minimum sizes are set here, not bound, so they change before the size does.
-    function statusColor(status) { return status === "Working" ? accent : "#aaaaaa" }
-
     function applyMode() {
         if (windowMode) {
             minimumWidth = 340
@@ -72,10 +69,16 @@ Window {
         function onRowsChanged() { root.syncRows() }
     }
 
+    // A dark translucent panel with a hairline edge, like a macOS HUD window. The Compact view is a pill.
     Rectangle {
         anchors.fill: parent
-        radius: root.fullScreen ? 0 : 10
-        color: "#d91e1e1e"
+        radius: root.fullScreen ? 0 : !root.windowMode && root.compact ? height / 2 : Theme.radius
+        border.color: Theme.hairline
+        border.width: 1
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#eb303033" }
+            GradientStop { position: 1; color: "#e61c1c1e" }
+        }
 
         // Right click opens the menu. Pinned mode: left click on a Row in the Full view acknowledges its
         // Alert and jumps to its Session; anywhere else it switches between the Compact view and the Full view.
@@ -145,40 +148,41 @@ Window {
             }
         }
 
-        Menu {
+        MacMenu {
             id: menu
-            popupType: Popup.Window  // may reach outside the small Tracker window
-            MenuItem {
+            MacMenuItem {
                 text: "Mute"
                 checkable: true
                 checked: root.tracker.muted
                 onToggled: root.tracker.muted = checked
             }
-            MenuItem {
+            MenuSeparator {
+                contentItem: Rectangle { implicitHeight: 1; color: Theme.hairline }
+                topPadding: 4; bottomPadding: 4; leftPadding: 8; rightPadding: 8
+            }
+            MacMenuItem {
                 text: root.windowMode ? "Pinned mode" : "Window mode"
                 onTriggered: root.windowLayout.toggleMode()
             }
-            MenuItem {
+            MacMenuItem {
                 text: root.compact ? "Full view" : "Compact view"
                 enabled: !root.windowMode
                 onTriggered: root.windowLayout.toggleView()
             }
-            Menu {
+            MacMenu {
                 id: pinMenu
                 title: "Pin to"
-                popupType: Popup.Window
 
                 Instantiator {
                     model: root.windowLayout.screens
-                    delegate: Menu {
+                    delegate: MacMenu {
                         id: screenMenu
                         required property var modelData
                         title: modelData.label
-                        popupType: Popup.Window
 
                         Repeater {
                             model: root.windowLayout.corners
-                            MenuItem {
+                            MacMenuItem {
                                 required property var modelData
                                 text: modelData.label
                                 checkable: true
@@ -197,13 +201,13 @@ Window {
         ListView {
             id: list
             anchors.fill: parent
-            anchors.margins: 8
+            anchors.margins: 6
             visible: !root.windowMode && !root.compact
             interactive: count > root.maxRows
             clip: true
             model: rows
 
-            delegate: Row {
+            delegate: Item {
                 id: row
                 required property bool subagent
                 required property string label
@@ -213,11 +217,23 @@ Window {
                 required property string alert
                 required property int alertRepeat
                 readonly property bool finished: subagent && status === "Done"
+                width: ListView.view.width
                 height: root.rowHeight
-                spacing: 6
-                leftPadding: subagent ? 16 : 0
 
                 FadeOut on opacity { running: row.finished }
+
+                // A rounded highlight under the pointer, as in macOS lists.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 6
+                    color: hover.hovered ? Theme.hover : "transparent"
+                    HoverHandler { id: hover }
+                }
+
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    leftPadding: row.subagent ? 22 : 6
+                    spacing: 7
 
                 Crab {
                     anchors.verticalCenter: parent.verticalCenter
@@ -229,26 +245,32 @@ Window {
                     celebrating: row.finished
                 }
                 Text {
-                    width: row.subagent ? 54 : 64
+                    width: row.subagent ? 56 : 64
                     visible: text !== ""
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.label
                     textFormat: Text.PlainText
-                    color: "white"
+                    color: Theme.label
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
                     elide: Text.ElideRight
                 }
                 Text {
-                    width: 86
+                    width: 76
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.activity
                     textFormat: Text.PlainText
-                    color: "#aaaaaa"
+                    color: Theme.secondaryLabel
+                    font.pixelSize: 12
                     elide: Text.ElideRight
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.status
-                    color: root.statusColor(row.status)
+                    color: Theme.statusColor(row.status)
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
                 }
             }
         }
@@ -256,7 +278,7 @@ Window {
         // Compact view: Subagent Crabs sit smaller right after their Main agent's Crab.
         Row {
             id: crabs
-            x: 8
+            x: 12
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.windowMode && root.compact
 
@@ -296,7 +318,7 @@ Window {
         Flickable {
             id: cards
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
             visible: root.windowMode
             contentHeight: flow.height
             clip: true
@@ -304,7 +326,7 @@ Window {
             Flow {
                 id: flow
                 width: cards.width
-                spacing: 12
+                spacing: 14
 
                 Repeater {
                     model: rows
@@ -323,17 +345,19 @@ Window {
                         required property string recentText
                         visible: !subagent
                         width: 320
-                        height: body.height + 24
-                        radius: 8
-                        color: "#14ffffff"
-                        border.color: alert === "inactive" ? "transparent" : root.accent
-                        border.width: 2
+                        height: body.height + 32
+                        radius: 10
+                        color: cardHover.hovered ? "#17ffffff" : "#0dffffff"
+                        border.color: alert === "inactive" ? Theme.hairline : Theme.accent
+                        border.width: alert === "inactive" ? 1 : 1.5
+
+                        HoverHandler { id: cardHover }
 
                         Column {
                             id: body
-                            x: 12; y: 12
-                            width: parent.width - 24
-                            spacing: 8
+                            x: 16; y: 16
+                            width: parent.width - 32
+                            spacing: 10
 
                             Row {
                                 spacing: 12
@@ -354,9 +378,9 @@ Window {
                                         width: parent.width
                                         text: card.label
                                         textFormat: Text.PlainText
-                                        color: "white"
-                                        font.pixelSize: 17
-                                        font.bold: true
+                                        color: Theme.label
+                                        font.pixelSize: 15
+                                        font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
                                     Text {
@@ -364,12 +388,15 @@ Window {
                                         visible: text !== ""
                                         text: card.activity
                                         textFormat: Text.PlainText
-                                        color: "#cccccc"
+                                        color: Theme.secondaryLabel
+                                        font.pixelSize: 13
                                         elide: Text.ElideRight
                                     }
                                     Text {
                                         text: card.status + " · " + card.since
-                                        color: root.statusColor(card.status)
+                                        color: Theme.statusColor(card.status)
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
                                     }
                                 }
                             }
@@ -413,12 +440,13 @@ Window {
                                             width: parent.width
                                             text: [sub.label, sub.activity].filter(t => t !== "").join(" · ")
                                             textFormat: Text.PlainText
-                                            color: "white"
+                                            color: Theme.label
+                                            font.pixelSize: 13
                                             elide: Text.ElideRight
                                         }
                                         Text {
                                             text: sub.status + " · " + sub.since
-                                            color: root.statusColor(sub.status)
+                                            color: Theme.statusColor(sub.status)
                                             font.pixelSize: 11
                                         }
                                     }
@@ -430,7 +458,7 @@ Window {
                                 visible: text !== ""
                                 text: card.recentText
                                 textFormat: Text.PlainText
-                                color: "#888888"
+                                color: Theme.tertiaryLabel
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                             }
