@@ -173,7 +173,12 @@ Item {
     // An Alert: a few quick hops on top of the Status animation. Whole grid pixels keep it sharp.
     property int hop: 0
     property int bounceHeight: 4  // grid pixels; Window mode uses a bigger bounce
-    function bounce() { bounceAnimation.restart() }
+    property string alert: "inactive"  // the Agent's Alert kind: due, silenced or inactive
+    property int alertRepeat: 0
+    // Changes on entering an alerting Status and on each repeat; the sound plays on the same change.
+    readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
+    onAlertBeatChanged: if (alertBeat) bounceAnimation.restart()
+    Component.onCompleted: if (alertBeat) bounceAnimation.restart()
     SequentialAnimation {
         id: bounceAnimation
         NumberAnimation { target: crab; property: "hop"; to: -crab.bounceHeight; duration: 120; easing.type: Easing.OutQuad }

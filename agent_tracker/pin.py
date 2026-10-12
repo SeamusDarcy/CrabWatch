@@ -3,11 +3,13 @@
 from pathlib import Path
 from typing import NamedTuple
 
+from agent_tracker.settings import DEFAULTS
+
 GROUP = "agent-tracker"
 FORCE = "2"
 APPLY_INITIALLY = "3"
 CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"]
-DEFAULT_CORNER = "top-right"
+DEFAULT_CORNER = DEFAULTS["pin_corner"]
 MARGIN = 8
 WINDOW_OFFSET = 40  # where Window mode opens, from the top-left of its screen
 
@@ -22,10 +24,15 @@ class Screen(NamedTuple):
     height: int
 
 
+def chosen_screen(screens, primary, saved):
+    """The saved screen, or the primary one when it is unplugged or none is saved."""
+    by_name = {s.name: s for s in screens}
+    return by_name.get(saved) or by_name[primary]
+
+
 def place(screens, primary, pin_screen, corner, size):
     """Top-left (x, y) for a window of size (w, h) at the Pin, on the primary screen if pin_screen is gone."""
-    by_name = {s.name: s for s in screens}
-    s = by_name.get(pin_screen) or by_name[primary]
+    s = chosen_screen(screens, primary, pin_screen)
     vertical, horizontal = (corner if corner in CORNERS else DEFAULT_CORNER).split("-")
     w, h = size
     x = s.x + MARGIN if horizontal == "left" else s.x + s.width - w - MARGIN
@@ -43,8 +50,7 @@ def window_rule(screens, primary, window_screen):
 
     The flags are forced off because "don't affect" would leave the window as the pin rule left it.
     """
-    by_name = {s.name: s for s in screens}
-    s = by_name.get(window_screen) or by_name[primary]
+    s = chosen_screen(screens, primary, window_screen)
     position = f"{s.x + WINDOW_OFFSET},{s.y + WINDOW_OFFSET}"
     return _rule("Agent Tracker window", position, APPLY_INITIALLY, pinned=False)
 

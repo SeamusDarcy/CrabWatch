@@ -5,13 +5,13 @@ import QtQuick.Window
 Window {
     id: root
     required property QtObject tracker
-    required property QtObject pinner
+    required property QtObject windowLayout
 
     readonly property color accent: "#D97757"
     readonly property int rowHeight: 28
     readonly property int maxRows: 8
-    readonly property bool compact: pinner.compact
-    readonly property bool windowMode: pinner.windowMode
+    readonly property bool compact: windowLayout.compact
+    readonly property bool windowMode: windowLayout.windowMode
     readonly property bool fullScreen: visibility === Window.FullScreen
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
@@ -19,12 +19,14 @@ Window {
     readonly property int pinnedHeight: rows.count === 0 ? 44 : compact ? 36 : Math.min(rows.count, maxRows) * rowHeight + 16
     // Window mode: the user sizes the window, starting from the size it was last left at.
     // Minimum sizes are set here, not bound, so they change before the size does.
+    function statusColor(status) { return status === "Working" ? accent : "#aaaaaa" }
+
     function applyMode() {
         if (windowMode) {
             minimumWidth = 340
             minimumHeight = 240
-            width = pinner.windowWidth
-            height = pinner.windowHeight
+            width = windowLayout.windowWidth
+            height = windowLayout.windowHeight
         } else {
             if (fullScreen)
                 showNormal()
@@ -95,7 +97,7 @@ Window {
                     if (i >= 0)
                         root.tracker.jumpTo(rows.get(i).key)
                     else
-                        root.pinner.toggleView()
+                        root.windowLayout.toggleView()
                 }
             }
             onDoubleClicked: (mouse) => {
@@ -154,12 +156,12 @@ Window {
             }
             MenuItem {
                 text: root.windowMode ? "Pinned mode" : "Window mode"
-                onTriggered: root.pinner.toggleMode()
+                onTriggered: root.windowLayout.toggleMode()
             }
             MenuItem {
                 text: root.compact ? "Full view" : "Compact view"
                 enabled: !root.windowMode
-                onTriggered: root.pinner.toggleView()
+                onTriggered: root.windowLayout.toggleView()
             }
             Menu {
                 id: pinMenu
@@ -167,7 +169,7 @@ Window {
                 popupType: Popup.Window
 
                 Instantiator {
-                    model: root.pinner.screens
+                    model: root.windowLayout.screens
                     delegate: Menu {
                         id: screenMenu
                         required property var modelData
@@ -175,15 +177,14 @@ Window {
                         popupType: Popup.Window
 
                         Repeater {
-                            model: [["top-left", "Top left"], ["top-right", "Top right"],
-                                    ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]]
+                            model: root.windowLayout.corners
                             MenuItem {
                                 required property var modelData
-                                text: modelData[1]
+                                text: modelData.label
                                 checkable: true
-                                checked: root.pinner.screen === screenMenu.modelData.name
-                                         && root.pinner.corner === modelData[0]
-                                onTriggered: root.pinner.moveTo(screenMenu.modelData.name, modelData[0])
+                                checked: root.windowLayout.screen === screenMenu.modelData.name
+                                         && root.windowLayout.corner === modelData.name
+                                onTriggered: root.windowLayout.moveTo(screenMenu.modelData.name, modelData.name)
                             }
                         }
                     }
@@ -216,23 +217,15 @@ Window {
                 spacing: 6
                 leftPadding: subagent ? 16 : 0
 
-                // A finished Subagent fades out; the model drops it after about 5 seconds.
-                NumberAnimation on opacity {
-                    running: row.finished
-                    from: 1; to: 0.2; duration: 4500
-                }
-
-                // Changes on entering an alerting Status and on each repeat; the sound plays on the same change.
-                readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
-                onAlertBeatChanged: if (alertBeat) crab.bounce()
-                Component.onCompleted: if (alertBeat) crab.bounce()
+                FadeOut on opacity { running: row.finished }
 
                 Crab {
-                    id: crab
                     anchors.verticalCenter: parent.verticalCenter
                     pixel: row.subagent ? 1 : 2
                     status: row.status
                     accessory: row.accessory
+                    alert: row.alert
+                    alertRepeat: row.alertRepeat
                     celebrating: row.finished
                 }
                 Text {
@@ -255,7 +248,7 @@ Window {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.status
-                    color: row.status === "Working" ? root.accent : "#aaaaaa"
+                    color: root.statusColor(row.status)
                 }
             }
         }
@@ -282,15 +275,7 @@ Window {
                     width: gap + crab.width
                     height: 26
 
-                    NumberAnimation on opacity {
-                        running: slot.finished
-                        from: 1; to: 0.2; duration: 4500
-                    }
-
-                    // Same Alert beat as the Full view's Rows.
-                    readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
-                    onAlertBeatChanged: if (alertBeat) crab.bounce()
-                    Component.onCompleted: if (alertBeat) crab.bounce()
+                    FadeOut on opacity { running: slot.finished }
 
                     Crab {
                         id: crab
@@ -299,6 +284,8 @@ Window {
                         pixel: slot.subagent ? 1 : 2
                         status: slot.status
                         accessory: slot.accessory
+                        alert: slot.alert
+                        alertRepeat: slot.alertRepeat
                         celebrating: slot.finished
                     }
                 }
@@ -333,7 +320,7 @@ Window {
                         required property string alert
                         required property int alertRepeat
                         required property string since
-                        required property string recent
+                        required property string recentText
                         visible: !subagent
                         width: 320
                         height: body.height + 24
@@ -341,10 +328,6 @@ Window {
                         color: "#14ffffff"
                         border.color: alert === "inactive" ? "transparent" : root.accent
                         border.width: 2
-
-                        readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
-                        onAlertBeatChanged: if (alertBeat) crab.bounce()
-                        Component.onCompleted: if (alertBeat) crab.bounce()
 
                         Column {
                             id: body
@@ -360,6 +343,8 @@ Window {
                                     bounceHeight: 6
                                     status: card.status
                                     accessory: card.accessory
+                                    alert: card.alert
+                                    alertRepeat: card.alertRepeat
                                 }
                                 Column {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -384,7 +369,7 @@ Window {
                                     }
                                     Text {
                                         text: card.status + " · " + card.since
-                                        color: card.status === "Working" ? root.accent : "#aaaaaa"
+                                        color: root.statusColor(card.status)
                                     }
                                 }
                             }
@@ -408,13 +393,7 @@ Window {
                                     leftPadding: 16
                                     spacing: 8
 
-                                    NumberAnimation on opacity {
-                                        running: sub.visible && sub.finished
-                                        from: 1; to: 0.2; duration: 4500
-                                    }
-
-                                    readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
-                                    onAlertBeatChanged: if (alertBeat) subCrab.bounce()
+                                    FadeOut on opacity { running: sub.visible && sub.finished }
 
                                     Crab {
                                         id: subCrab
@@ -423,6 +402,8 @@ Window {
                                         bounceHeight: 6
                                         status: sub.status
                                         accessory: sub.accessory
+                                        alert: sub.alert
+                                        alertRepeat: sub.alertRepeat
                                         celebrating: sub.finished
                                     }
                                     Column {
@@ -437,7 +418,7 @@ Window {
                                         }
                                         Text {
                                             text: sub.status + " · " + sub.since
-                                            color: sub.status === "Working" ? root.accent : "#aaaaaa"
+                                            color: root.statusColor(sub.status)
                                             font.pixelSize: 11
                                         }
                                     }
@@ -447,7 +428,7 @@ Window {
                             Text {
                                 width: parent.width
                                 visible: text !== ""
-                                text: card.recent
+                                text: card.recentText
                                 textFormat: Text.PlainText
                                 color: "#888888"
                                 font.pixelSize: 11

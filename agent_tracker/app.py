@@ -59,7 +59,7 @@ class Tracker(QObject):
                     "alert": agent.alert,
                     "alertRepeat": agent.alert_repeat,
                     "since": model.short_duration(agent.seconds_in_status),
-                    "recent": "\n".join(agent.recent),
+                    "recentText": "\n".join(agent.recent),
                 })
         self._play_sounds(rows)
         if rows != self._rows:
@@ -112,18 +112,20 @@ class Tracker(QObject):
     muted = Property(bool, _get_muted, _set_muted, notify=mutedChanged)
 
 
-class Pinner(QObject):
-    """Keeps the KWin rule in step with the mode, the Pin, the screens and the window size.
+class WindowLayout(QObject):
+    """The Tracker window's mode, view, Pin and size, and the KWin rule that keeps it there.
 
     In Window mode it also remembers the window's size and screen.
     """
 
     changed = Signal()
 
-    def __init__(self, app, tracker, rules_path, reload_kwin):
+    def __init__(self, app, settings, save_settings, rules_path, reload_kwin):
         super().__init__()
         self._app = app
-        self._tracker = tracker  # owns the settings; sharing them keeps either save from dropping the other's keys
+        # Shared with the Tracker, so either save keeps the other's keys.
+        self._settings = settings
+        self._save_settings = save_settings
         self._rules_path = rules_path
         self._reload_kwin = reload_kwin
         self._window = None
@@ -142,55 +144,60 @@ class Pinner(QObject):
 
     @Property(bool, notify=changed)
     def compact(self):
-        return self._tracker.settings["view"] == "compact"
+        return self._settings["view"] == "compact"
 
     @Property("QVariantList", notify=changed)
     def screens(self):
         return [{"name": s.name(), "label": f"{s.name()} {s.model()}".strip()} for s in self._app.screens()]
 
+    @Property("QVariantList", constant=True)
+    def corners(self):
+        return [{"name": c, "label": c.replace("-", " ").capitalize()} for c in pin.CORNERS]
+
     @Property(str, notify=changed)
     def screen(self):
-        """The screen the Tracker is on: the saved one, or the primary screen while that one is unplugged."""
-        saved = self._tracker.settings["pin_screen"]
-        names = [s.name() for s in self._app.screens()]
-        return saved if saved in names else self._app.primaryScreen().name()
+        """The screen the Tracker is pinned to."""
+        return pin.chosen_screen(self._screens(), self._app.primaryScreen().name(), self._settings["pin_screen"]).name
+
+    def _screens(self):
+        return [pin.Screen(s.name(), *s.geometry().getRect()) for s in self._app.screens()]
 
     @Property(str, notify=changed)
     def corner(self):
-        return self._tracker.settings["pin_corner"]
+        return self._settings["pin_corner"]
 
     @Property(bool, notify=changed)
     def windowMode(self):
-        return self._tracker.settings["mode"] == "window"
+        return self._settings["mode"] == "window"
 
     @Property(int, notify=changed)
     def windowWidth(self):
-        return self._tracker.settings["window_width"]
+        return self._settings["window_width"]
 
     @Property(int, notify=changed)
     def windowHeight(self):
-        return self._tracker.settings["window_height"]
+        return self._settings["window_height"]
 
     @Slot()
     def toggleMode(self):
         self._set_mode("pinned" if self.windowMode else "window")
 
     def _set_mode(self, mode):
-        self._tracker.settings["mode"] = mode
-        self._tracker.save_settings()
+        self._settings["mode"] = mode
+        self._save_settings()
         self.changed.emit()  # QML resizes the window for the new mode here
         self._apply()
 
     @Slot()
     def toggleView(self):
-        self._tracker.settings["view"] = "full" if self.compact else "compact"
-        self._tracker.save_settings()
+        self._settings["view"] = "full" if self.compact else "compact"
+        self._save_settings()
         self.changed.emit()
 
     @Slot(str, str)
     def moveTo(self, screen, corner):
         """Choosing a Pin also returns to Pinned mode."""
-        self._tracker.settings.update(pin_screen=screen, pin_corner=corner)
+        self._settings.update(pin_screen=screen, pin_corner=corner)
         self._set_mode("pinned")
 
     def _screens_changed(self, *_):
@@ -200,15 +207,15 @@ class Pinner(QObject):
     def _apply(self):
         if self._window is None:
             return
-        screens = [pin.Screen(s.name(), *s.geometry().getRect()) for s in self._app.screens()]
+        screens = self._screens()
         size = (self._window.width(), self._window.height())
         primary = self._app.primaryScreen().name()
         if self.windowMode:
             if self._window.isVisible():  # before it maps, its screen is not yet the one KWin puts it on
                 self._remember_window(size)
-            rule = pin.window_rule(screens, primary, self._tracker.settings["window_screen"])
+            rule = pin.window_rule(screens, primary, self._settings["window_screen"])
         else:
-            saved = self._tracker.settings["pin_screen"]
+            saved = self._settings["pin_screen"]
             rule = pin.pinned_rule(*pin.place(screens, primary, saved, self.corner, size))
         if rule != self._written:
             pin.write_rule(self._rules_path, rule)
@@ -219,9 +226,9 @@ class Pinner(QObject):
         remembered = {"window_screen": self._window.screen().name()}
         if self._window.visibility() != QWindow.Visibility.FullScreen:
             remembered.update(window_width=size[0], window_height=size[1])
-        if any(self._tracker.settings[k] != v for k, v in remembered.items()):
-            self._tracker.settings.update(remembered)
-            self._tracker.save_settings()
+        if any(self._settings[k] != v for k, v in remembered.items()):
+            self._settings.update(remembered)
+            self._save_settings()
 
 
 def reload_kwin():
@@ -261,7 +268,7 @@ def main():
     else:
         config = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericConfigLocation)
         rules_path, reload = Path(config) / "kwinrulesrc", reload_kwin
-    pinner = Pinner(app, tracker, rules_path, reload)
+    window_layout = WindowLayout(app, tracker.settings, tracker.save_settings, rules_path, reload)
 
     # A second launch with --toggle-view (bound to a global shortcut) reaches us here.
     server = QLocalServer()
@@ -273,18 +280,18 @@ def main():
         socket = server.nextPendingConnection()
         socket.waitForReadyRead(500)
         if bytes(socket.readAll()) == b"toggle-view":
-            pinner.toggleView()
+            window_layout.toggleView()
         socket.deleteLater()
 
     server.newConnection.connect(read_command)
 
     engine = QQmlApplicationEngine()
-    engine.setInitialProperties({"tracker": tracker, "pinner": pinner})
+    engine.setInitialProperties({"tracker": tracker, "windowLayout": window_layout})
     engine.load(Path(__file__).parent / "qml" / "Main.qml")
     if not engine.rootObjects():
         sys.exit(1)
     window = engine.rootObjects()[0]
-    pinner.attach(window)  # write the rule before the window maps, so KWin places it at once
+    window_layout.attach(window)  # write the rule before the window maps, so KWin places it at once
     window.show()
     sys.exit(app.exec())
 
