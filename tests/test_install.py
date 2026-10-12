@@ -2,13 +2,16 @@
 
 import json
 import shlex
+from pathlib import Path
 
 import pytest
 
 from agent_tracker.install import install, uninstall
 
 PYTHON = "/opt/tracker/venv/bin/python"
-EVENTS = ["SessionStart", "UserPromptSubmit", "Stop", "SessionEnd"]
+FIXTURES = Path(__file__).parent / "fixtures" / "hooks"
+# Every event the recorder is fed in Seam 1, read from the recorded payloads.
+EVENTS = sorted({json.loads(f.read_text())["hook_event_name"] for f in FIXTURES.glob("*.json")})
 
 USER_SETTINGS = {
     "model": "opus",
@@ -47,8 +50,18 @@ def test_install_adds_async_recorder_hooks_and_keeps_existing_ones(paths):
         assert hook["async"] is True
         assert shlex.split(hook["command"], comments=True) == [PYTHON, "-P", "-m", "agent_tracker.recorder"]
     assert "mine.sh" in commands(settings, "SessionStart")
-    assert commands(settings, "PostToolUse") == ["fmt.sh"]
+    assert "fmt.sh" in commands(settings, "PostToolUse")
     assert json.loads(settings.read_text())["model"] == "opus"
+
+
+def test_install_registers_every_event_the_recorder_handles(paths):
+    settings, apps = paths
+
+    install(settings, apps, PYTHON)
+
+    assert len(EVENTS) == 9
+    for event in EVENTS:
+        assert len(tracker_hooks(settings, event)) == 1, event
 
 
 def test_install_backs_up_the_original_settings(paths):

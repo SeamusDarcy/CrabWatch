@@ -6,7 +6,10 @@ import shutil
 import sys
 from pathlib import Path
 
-EVENTS = ["SessionStart", "UserPromptSubmit", "Stop", "SessionEnd"]
+EVENTS = [
+    "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification",
+    "SubagentStart", "SubagentStop", "Stop", "SessionEnd",
+]
 MARKER = "# agent-tracker"
 LAUNCHER = "agent-tracker.desktop"
 
