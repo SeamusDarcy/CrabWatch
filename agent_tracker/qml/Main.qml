@@ -41,6 +41,7 @@ Window {
 
     // Rows are updated in place by key, so delegates (and their Crab animations) survive refreshes.
     ListModel { id: rows }
+    property int sessionCount: 0
 
     function syncRows() {
         const fresh = root.tracker.rows
@@ -58,6 +59,7 @@ Window {
         }
         if (rows.count > fresh.length)
             rows.remove(fresh.length, rows.count - fresh.length)
+        sessionCount = fresh.filter(r => !r.subagent).length
     }
 
     Component.onCompleted: {
@@ -317,8 +319,15 @@ Window {
         }
 
         // Window mode: one Card per Session. A Card is its Main agent's Row; it lists its own Subagent Rows.
+        // Cards stretch to fill the width, up to maxCardWidth, and the grid sits centred in the window.
         Flickable {
             id: cards
+            readonly property int minCardWidth: 320
+            readonly property int maxCardWidth: 560
+            readonly property int columns: Math.max(1, Math.min(root.sessionCount,
+                Math.floor((width + flow.spacing) / (minCardWidth + flow.spacing))))
+            readonly property int cardWidth: Math.min(maxCardWidth,
+                Math.floor((width - (columns - 1) * flow.spacing) / columns))
             anchors.fill: parent
             anchors.margins: 20
             visible: root.windowMode
@@ -327,8 +336,10 @@ Window {
 
             Flow {
                 id: flow
-                width: cards.width
-                spacing: 14
+                width: cards.columns * cards.cardWidth + (cards.columns - 1) * spacing
+                x: (cards.width - width) / 2
+                y: Math.max(0, (cards.height - height) / 2)
+                spacing: 20
 
                 Repeater {
                     model: rows
@@ -346,7 +357,7 @@ Window {
                         required property string since
                         required property string recentText
                         visible: !subagent
-                        width: 320
+                        width: cards.cardWidth
                         height: body.height + 32
                         color: cardHover.hovered ? "#17ffffff" : "#0dffffff"
                         border.color: alert === "inactive" ? Theme.hairline : Theme.accent
