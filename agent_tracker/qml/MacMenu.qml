@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 
-// A macOS-style context menu: rounded translucent panel, checkmarks on the left, accent highlight.
+// The context menu: a square translucent panel, checkmarks on the left, accent highlight.
 Menu {
     id: menu
     popupType: Popup.Window  // may reach outside the small Tracker window
@@ -11,7 +11,6 @@ Menu {
     delegate: MacMenuItem {}
 
     background: Rectangle {
-        radius: 8
         color: Theme.menuBackground
         border.color: Theme.hairline
         border.width: 1

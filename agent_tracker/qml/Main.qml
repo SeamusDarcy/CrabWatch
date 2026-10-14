@@ -15,7 +15,7 @@ Window {
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
     readonly property int pinnedWidth: rows.count === 0 ? 48 : compact ? crabs.width + 24 : 280
-    readonly property int pinnedHeight: rows.count === 0 ? 44 : compact ? 36 : Math.min(rows.count, maxRows) * rowHeight + 12
+    readonly property int pinnedHeight: rows.count === 0 ? 44 : compact ? 36 : Math.min(rows.count, maxRows) * rowHeight + 2
     // Window mode: the user sizes the window, starting from the size it was last left at.
     // Minimum sizes are set here, not bound, so they change before the size does.
     function applyMode() {
@@ -69,10 +69,9 @@ Window {
         function onRowsChanged() { root.syncRows() }
     }
 
-    // A dark translucent panel with a hairline edge, like the terminal. The Compact view is a pill.
+    // A dark translucent panel with a hairline edge and square corners, like a terminal pane.
     Rectangle {
         anchors.fill: parent
-        radius: root.fullScreen ? 0 : !root.windowMode && root.compact ? height / 2 : Theme.radius
         border.color: Theme.hairline
         border.width: 1
         color: Theme.background
@@ -198,7 +197,7 @@ Window {
         ListView {
             id: list
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: 1  // inside the panel's border
             visible: !root.windowMode && !root.compact
             interactive: count > root.maxRows
             clip: true
@@ -206,6 +205,7 @@ Window {
 
             delegate: Item {
                 id: row
+                required property int index
                 required property bool subagent
                 required property string label
                 required property string activity
@@ -219,17 +219,22 @@ Window {
 
                 FadeOut on opacity { running: row.finished }
 
-                // A rounded highlight under the pointer, as in macOS lists.
                 Rectangle {
                     anchors.fill: parent
-                    radius: 6
                     color: hover.hovered ? Theme.hover : "transparent"
                     HoverHandler { id: hover }
+                }
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    visible: row.index < row.ListView.view.count - 1
+                    color: Theme.hairline
                 }
 
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
-                    leftPadding: row.subagent ? 22 : 6
+                    leftPadding: row.subagent ? 26 : 10
                     spacing: 7
 
                 Crab {
@@ -343,7 +348,6 @@ Window {
                         visible: !subagent
                         width: 320
                         height: body.height + 32
-                        radius: 10
                         color: cardHover.hovered ? "#17ffffff" : "#0dffffff"
                         border.color: alert === "inactive" ? Theme.hairline : Theme.accent
                         border.width: alert === "inactive" ? 1 : 1.5

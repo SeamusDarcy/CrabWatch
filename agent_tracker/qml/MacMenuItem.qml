@@ -38,7 +38,6 @@ MenuItem {
     }
 
     background: Rectangle {
-        radius: 4
         color: item.highlighted && item.enabled ? Theme.accent : "transparent"
     }
 }
