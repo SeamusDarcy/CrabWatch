@@ -112,8 +112,8 @@ def test_an_unplugged_screen_falls_back_to_the_primary_screen():
     assert place(SCREENS, PRIMARY, "HDMI-1", "top-right", SIZE) == (3552, 8)
 
 
-def test_no_saved_pin_means_top_right_of_the_primary_screen():
-    assert place(SCREENS, PRIMARY, None, None, SIZE) == (3552, 8)
+def test_no_saved_corner_means_top_left():
+    assert place(SCREENS, PRIMARY, None, None, SIZE) == (1928, 8)
 
 
 def test_window_mode_rule_turns_the_pin_off_but_starts_on_the_saved_screen(tmp_path):
