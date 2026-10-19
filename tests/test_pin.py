@@ -1,6 +1,6 @@
 """The KWin rule file merge, where the Pin puts the Tracker, and where the Dock goes."""
 
-from agent_tracker.pin import Screen, dock_geometry, dock_screen, place, pinned_rule, write_rule
+from agent_tracker.pin import Screen, dock_geometry, dock_height, dock_screen, place, pinned_rule, write_rule
 
 USER_RULES = """\
 [General]
@@ -118,8 +118,14 @@ def test_no_saved_corner_means_top_left():
 
 def test_the_dock_sits_along_the_bottom_of_its_screen_a_margin_inside():
     s = dock_screen(SCREENS, PRIMARY, "eDP-1")
-    # 68px Dock, 8px off the bottom, with 12px above for a Card to bounce into.
-    assert dock_geometry(s) == (8, 2192, 1904, 80)
+    # A medium 68px Dock, 8px off the bottom, with 12px above for a Card to bounce into.
+    assert dock_geometry(s, "medium") == (8, 2192, 1904, 80)
+    assert dock_geometry(s, "large") == (8, 2176, 1904, 96)
+
+
+def test_dock_sizes_grow_from_small_to_large_and_default_to_medium():
+    assert dock_height("small") < dock_height("medium") < dock_height("large")
+    assert dock_height("huge") == dock_height("medium")
 
 
 def test_the_dock_never_goes_on_the_primary_screen():

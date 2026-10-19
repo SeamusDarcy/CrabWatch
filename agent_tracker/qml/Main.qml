@@ -21,6 +21,17 @@ Window {
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
     readonly property int pinnedHeight: empty ? 44 : compact ? 36
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
+    // Dock mode: Card, Crab, text and Media bar sizes for each Dock size.
+    readonly property var dockStyles: ({
+        small:  { card: 40, subCard: 30, crab: 2, subCrab: 1, title: 12, text: 11, radius: 10,
+                  minWidth: 120, maxWidth: 280, media: 220, mediaHeight: 46, mediaCrab: 2, mediaTitle: 13, mediaGlyph: 14 },
+        medium: { card: 50, subCard: 40, crab: 3, subCrab: 2, title: 14, text: 12, radius: 12,
+                  minWidth: 140, maxWidth: 320, media: 240, mediaHeight: 60, mediaCrab: 3, mediaTitle: 14, mediaGlyph: 16 },
+        large:  { card: 64, subCard: 50, crab: 4, subCrab: 3, title: 16, text: 14, radius: 14,
+                  minWidth: 170, maxWidth: 380, media: 280, mediaHeight: 74, mediaCrab: 4, mediaTitle: 16, mediaGlyph: 18 }
+    })
+    readonly property var dockStyle: dockStyles[windowLayout.dockSize] || dockStyles.medium
+
     // Dock mode: the Dock's width is set by its screen; the window adds headroom for a Card to bounce into.
     width: dockMode ? windowLayout.dockWidth : pinnedWidth
     height: dockMode ? windowLayout.dockWindowHeight : pinnedHeight
@@ -152,6 +163,21 @@ Window {
                     }
                     onObjectAdded: (index, object) => pinMenu.insertMenu(index, object)
                     onObjectRemoved: (index, object) => pinMenu.removeMenu(object)
+                }
+            }
+            MacMenu {
+                title: "Dock size"
+                enabled: root.dockMode
+
+                Repeater {
+                    model: [{ name: "small", label: "Small" }, { name: "medium", label: "Medium" }, { name: "large", label: "Large" }]
+                    MacMenuItem {
+                        required property var modelData
+                        text: modelData.label
+                        checkable: true
+                        checked: root.windowLayout.dockSize === modelData.name
+                        onTriggered: root.windowLayout.setDockSize(modelData.name)
+                    }
                 }
             }
             MacMenu {
@@ -306,16 +332,17 @@ Window {
             anchors.fill: parent
             visible: root.dockMode
 
-            readonly property int mediaWidth: 240
+            readonly property var style: root.dockStyle
+            readonly property int mediaWidth: style.media
             readonly property int available: width - 2 * (mediaWidth + 16)
             readonly property int mains: root.sessionCount
             readonly property int subs: rows.count - mains
             readonly property int gaps: Math.max(0, mains - 1) * 16 + subs * 4
             readonly property real subShare: 0.75  // a Subagent Card's width against its Main agent's
-            readonly property int minWidth: 140
-            readonly property int maxWidth: 320
-            readonly property int mainCrabOnlyWidth: 60
-            readonly property int subCrabOnlyWidth: 40
+            readonly property int minWidth: style.minWidth
+            readonly property int maxWidth: style.maxWidth
+            readonly property int mainCrabOnlyWidth: 16 * style.crab + 12
+            readonly property int subCrabOnlyWidth: 16 * style.subCrab + 8
             // Cards with text while they fit at minWidth; past that Subagents go Crab-only first, then Main agents.
             readonly property real withText: (available - gaps) / (mains + subShare * subs)
             readonly property real subsCrabOnly: (available - gaps - subs * subCrabOnlyWidth) / Math.max(1, mains)
@@ -337,8 +364,8 @@ Window {
             Row {
                 id: dockCards
                 x: Math.max(0, (parent.width - width) / 2)
-                y: parent.headroom + 4
-                height: 50
+                y: parent.headroom + (dock.height - height - 8) / 2  // the Status dots go in the 8px below
+                height: dock.style.card
 
                 Repeater {
                     model: rows
@@ -367,8 +394,8 @@ Window {
                             x: card.gap
                             y: card.height - height + hop
                             width: card.subagent ? dock.subWidth : dock.mainWidth
-                            height: card.subagent ? 40 : 50
-                            radius: 12
+                            height: card.subagent ? dock.style.subCard : dock.style.card
+                            radius: dock.style.radius
                             color: tileHover.hovered ? "#17ffffff" : "#0dffffff"
                             border.color: card.alert === "inactive" ? Theme.hairline : Theme.accent
                             border.width: card.alert === "inactive" ? 1 : 1.5
@@ -379,7 +406,7 @@ Window {
                                 id: dockCrab
                                 x: card.crabOnly ? (tile.width - width) / 2 : 8
                                 anchors.verticalCenter: parent.verticalCenter
-                                pixel: card.subagent ? 2 : 3
+                                pixel: card.subagent ? dock.style.subCrab : dock.style.crab
                                 bounceHeight: 0  // the whole Card bounces instead
                                 status: card.status
                                 accessory: card.accessory
@@ -398,7 +425,7 @@ Window {
                                     text: card.label
                                     textFormat: Text.PlainText
                                     color: Theme.label
-                                    font.pixelSize: 14
+                                    font.pixelSize: dock.style.title
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -407,7 +434,7 @@ Window {
                                     text: card.activity || (card.subagent ? card.label : card.status)
                                     textFormat: Text.PlainText
                                     color: card.subagent ? Theme.label : Theme.secondaryLabel
-                                    font.pixelSize: 12
+                                    font.pixelSize: dock.style.text
                                     elide: Text.ElideRight
                                 }
                             }
@@ -453,7 +480,7 @@ Window {
                 x: dock.width - dock.mediaWidth - 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
-                height: 40
+                height: dock.style.card - 10
                 color: Theme.hairline
             }
         }
@@ -467,6 +494,7 @@ Window {
             visible: root.mediaShown
             media: root.media
             docked: root.dockMode
+            dockStyle: root.dockStyle
         }
 
         Crab {

@@ -10,7 +10,7 @@ FORCE = "2"
 CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"]
 DEFAULT_CORNER = DEFAULTS["pin_corner"]
 MARGIN = 8
-DOCK_HEIGHT = 68
+DOCK_HEIGHTS = {"small": 52, "medium": 68, "large": 84}
 DOCK_HEADROOM = 12  # clear space above the Dock for a Card to bounce into
 
 
@@ -63,9 +63,14 @@ def dock_screen(screens, primary, saved):
     return next((s for s in others if s.name == saved), others[0] if others else None)
 
 
-def dock_geometry(screen):
+def dock_height(size):
+    """The Dock's height for size small, medium or large; medium for anything else."""
+    return DOCK_HEIGHTS.get(size, DOCK_HEIGHTS["medium"])
+
+
+def dock_geometry(screen, size):
     """(x, y, width, height) of the Dock's window: the Dock a margin inside the bottom of screen, plus headroom."""
-    height = DOCK_HEIGHT + DOCK_HEADROOM
+    height = dock_height(size) + DOCK_HEADROOM
     return screen.x + MARGIN, screen.y + screen.height - height - MARGIN, screen.width - 2 * MARGIN, height
 
 

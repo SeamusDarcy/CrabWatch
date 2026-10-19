@@ -5,10 +5,11 @@ import QtQuick
 Item {
     id: bar
     required property QtObject media
-    property bool docked: false  // at the right end of the Dock: larger, no top line
+    property bool docked: false  // at the right end of the Dock: sized by dockStyle, no top line
+    property var dockStyle: ({})
     readonly property var now: media.now
     readonly property bool hasVolume: now.volume !== undefined && now.volume >= 0
-    height: docked ? 60 : 30
+    height: docked ? dockStyle.mediaHeight : 30
 
     Rectangle {
         visible: !bar.docked
@@ -29,20 +30,21 @@ Item {
         spacing: bar.docked ? 12 : 7
 
         Crab {
+            id: crab
             anchors.verticalCenter: parent.verticalCenter
-            pixel: bar.docked ? 3 : 2
+            pixel: bar.docked ? bar.dockStyle.mediaCrab : 2
             status: bar.now.playing ? "Playing" : "Done"
             accessory: "headphones"
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: bar.width - content.x - buttons.width - (bar.docked ? 6 : 10) - 2 * content.spacing - (bar.docked ? 48 : 32)
+            width: bar.width - content.x - buttons.width - (bar.docked ? 6 : 10) - 2 * content.spacing - crab.width
             Text {
                 width: parent.width
                 text: bar.docked || !bar.now.artist ? bar.now.title || "" : bar.now.title + " · " + bar.now.artist
                 textFormat: Text.PlainText
                 color: Theme.label
-                font.pixelSize: bar.docked ? 14 : 12
+                font.pixelSize: bar.docked ? bar.dockStyle.mediaTitle : 12
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -52,7 +54,7 @@ Item {
                 text: bar.now.artist || ""
                 textFormat: Text.PlainText
                 color: Theme.secondaryLabel
-                font.pixelSize: 12
+                font.pixelSize: bar.docked ? bar.dockStyle.mediaTitle - 2 : 12
                 elide: Text.ElideRight
             }
         }
@@ -74,7 +76,7 @@ Item {
                 readonly property string action: modelData.action
                 function press() { action === "playPause" ? bar.media.playPause() : bar.media.next() }
                 visible: modelData.shown
-                width: bar.docked ? 30 : 26
+                width: bar.docked ? bar.dockStyle.mediaGlyph + 14 : 26
                 height: width
                 color: buttonHover.hovered ? Theme.hover : "transparent"
                 HoverHandler { id: buttonHover }
@@ -82,7 +84,7 @@ Item {
                     anchors.centerIn: parent
                     text: parent.modelData.glyph
                     color: Theme.label
-                    font.pixelSize: bar.docked ? 16 : 12
+                    font.pixelSize: bar.docked ? bar.dockStyle.mediaGlyph : 12
                 }
             }
         }

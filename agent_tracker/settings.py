@@ -15,6 +15,7 @@ DEFAULTS = {
     "pin_corner": "top-left",
     "mode": "pinned",  # "pinned" or "dock"
     "dock_screen": "DP-6",  # never the primary screen; another one when it is unplugged
+    "dock_size": "medium",  # "small", "medium" or "large"
     "media_bar": True,
 }
 

@@ -252,15 +252,19 @@ class WindowLayout(QObject):
     @Property(int, notify=changed)
     def dockWidth(self):
         s = self._dock_screen()
-        return pin.dock_geometry(s)[2] if s else 0
+        return pin.dock_geometry(s, self.dockSize)[2] if s else 0
 
-    @Property(int, constant=True)
-    def dockWindowHeight(self):
-        return pin.DOCK_HEIGHT + pin.DOCK_HEADROOM
+    @Property(str, notify=changed)
+    def dockSize(self):
+        return self._settings["dock_size"]
 
-    @Property(int, constant=True)
+    @Property(int, notify=changed)
     def dockHeight(self):
-        return pin.DOCK_HEIGHT
+        return pin.dock_height(self.dockSize)
+
+    @Property(int, notify=changed)
+    def dockWindowHeight(self):
+        return self.dockHeight + pin.DOCK_HEADROOM
 
     @Slot()
     def toggleMode(self):
@@ -285,6 +289,13 @@ class WindowLayout(QObject):
         self._set_mode("pinned")
 
     @Slot(str)
+    def setDockSize(self, size):
+        self._settings["dock_size"] = size
+        self._save_settings()
+        self.changed.emit()
+        self._apply()
+
+    @Slot(str)
     def dockTo(self, screen):
         """Choosing a Dock screen also switches to Dock mode."""
         self._settings["dock_screen"] = screen
@@ -298,7 +309,7 @@ class WindowLayout(QObject):
         if self._window is None:
             return
         if self.dockMode:
-            x, y, w, h = pin.dock_geometry(self._dock_screen())
+            x, y, w, h = pin.dock_geometry(self._dock_screen(), self.dockSize)
             # Clicks pass through the headroom above the Dock to the window below.
             self._window.setMask(QRegion(0, pin.DOCK_HEADROOM, w, h - pin.DOCK_HEADROOM))
         else:
