@@ -68,7 +68,7 @@ Window {
         radius: root.dockMode ? 20 : root.compact ? height / 2 : Theme.radius
         border.color: Theme.hairline
         border.width: 1
-        color: Theme.background
+        color: root.dockMode ? Theme.dockBackground : Theme.background
 
         // Right click opens the menu. A left click on a Media bar button runs it, in either mode.
         // Pinned mode: left click on a Row in the Full view acknowledges its Alert and jumps to its Session;
@@ -338,7 +338,7 @@ Window {
                 id: dockCards
                 x: Math.max(0, (parent.width - width) / 2)
                 y: parent.headroom + 3
-                height: 46
+                height: 40
 
                 Repeater {
                     model: rows
@@ -367,8 +367,8 @@ Window {
                             x: card.gap
                             y: card.height - height + hop
                             width: card.subagent ? dock.subWidth : dock.mainWidth
-                            height: card.subagent ? 36 : 46
-                            radius: 12
+                            height: card.subagent ? 30 : 40
+                            radius: 10
                             color: tileHover.hovered ? "#17ffffff" : "#0dffffff"
                             border.color: card.alert === "inactive" ? Theme.hairline : Theme.accent
                             border.width: card.alert === "inactive" ? 1 : 1.5
@@ -379,7 +379,7 @@ Window {
                                 id: dockCrab
                                 x: card.crabOnly ? (tile.width - width) / 2 : 8
                                 anchors.verticalCenter: parent.verticalCenter
-                                pixel: card.subagent ? 2 : 3
+                                pixel: card.subagent ? 1 : 2
                                 bounceHeight: 0  // the whole Card bounces instead
                                 status: card.status
                                 accessory: card.accessory
@@ -398,7 +398,7 @@ Window {
                                     text: card.label
                                     textFormat: Text.PlainText
                                     color: Theme.label
-                                    font.pixelSize: 13
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -407,7 +407,7 @@ Window {
                                     text: card.activity || (card.subagent ? card.label : card.status)
                                     textFormat: Text.PlainText
                                     color: card.subagent ? Theme.label : Theme.secondaryLabel
-                                    font.pixelSize: 12
+                                    font.pixelSize: 11
                                     elide: Text.ElideRight
                                 }
                             }
@@ -416,7 +416,7 @@ Window {
                         // The Card's Status, as a dot beneath it.
                         Rectangle {
                             x: tile.x + (tile.width - width) / 2
-                            y: card.height + 4
+                            y: card.height + 3
                             width: 4
                             height: 4
                             radius: 2
@@ -453,7 +453,7 @@ Window {
                 x: dock.width - dock.mediaWidth - 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
-                height: 36
+                height: 30
                 color: Theme.hairline
             }
         }

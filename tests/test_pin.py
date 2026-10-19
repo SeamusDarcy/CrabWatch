@@ -118,8 +118,8 @@ def test_no_saved_corner_means_top_left():
 
 def test_the_dock_sits_along_the_bottom_of_its_screen_a_margin_inside():
     s = dock_screen(SCREENS, PRIMARY, "eDP-1")
-    # 60px Dock, 8px off the bottom, with 12px above for a Card to bounce into.
-    assert dock_geometry(s) == (8, 2200, 1904, 72)
+    # 52px Dock, 8px off the bottom, with 12px above for a Card to bounce into.
+    assert dock_geometry(s) == (8, 2208, 1904, 64)
 
 
 def test_the_dock_never_goes_on_the_primary_screen():

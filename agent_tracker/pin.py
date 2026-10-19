@@ -10,7 +10,7 @@ FORCE = "2"
 CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"]
 DEFAULT_CORNER = DEFAULTS["pin_corner"]
 MARGIN = 8
-DOCK_HEIGHT = 60
+DOCK_HEIGHT = 52
 DOCK_HEADROOM = 12  # clear space above the Dock for a Card to bounce into
 
 
