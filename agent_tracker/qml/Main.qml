@@ -6,6 +6,7 @@ Window {
     id: root
     required property QtObject tracker
     required property QtObject windowLayout
+    required property QtObject media
 
     readonly property int rowHeight: 30
     readonly property int maxRows: 8
@@ -13,9 +14,14 @@ Window {
     readonly property bool windowMode: windowLayout.windowMode
     readonly property bool fullScreen: visibility === Window.FullScreen
 
+    // The Media bar shows in the Full view and Window mode while a Player qualifies.
+    readonly property bool mediaShown: !!media.now.player && (windowMode || !compact)
+    readonly property bool empty: rows.count === 0 && !mediaShown
+
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
-    readonly property int pinnedWidth: rows.count === 0 ? 48 : compact ? crabs.width + 24 : 280
-    readonly property int pinnedHeight: rows.count === 0 ? 44 : compact ? 36 : Math.min(rows.count, maxRows) * rowHeight + 2
+    readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
+    readonly property int pinnedHeight: empty ? 44 : compact ? 36
+        : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height : 0) + 2
     // Window mode: the user sizes the window, starting from the size it was last left at.
     // Minimum sizes are set here, not bound, so they change before the size does.
     function applyMode() {
@@ -78,8 +84,9 @@ Window {
         border.width: 1
         color: Theme.background
 
-        // Right click opens the menu. Pinned mode: left click on a Row in the Full view acknowledges its
-        // Alert and jumps to its Session; anywhere else it switches between the Compact view and the Full view.
+        // Right click opens the menu. A left click on a Media bar button runs it, in either mode.
+        // Pinned mode: left click on a Row in the Full view acknowledges its Alert and jumps to its Session;
+        // anywhere else it switches between the Compact view and the Full view.
         // Window mode: click a Card to jump, drag to move the window, double-click the background for full screen.
         // Above the views (z) so a scrolling view can't swallow clicks; wheel events still pass through.
         MouseArea {
@@ -89,6 +96,8 @@ Window {
             onClicked: (mouse) => {
                 if (mouse.button === Qt.RightButton) {
                     menu.popup()
+                } else if (root.mediaButtonAt(mouse)) {
+                    root.mediaButtonAt(mouse).press()
                 } else if (root.windowMode) {
                     const card = root.cardAt(mouse)
                     if (card)
@@ -102,7 +111,7 @@ Window {
                 }
             }
             onDoubleClicked: (mouse) => {
-                if (root.windowMode && mouse.button === Qt.LeftButton && !root.cardAt(mouse))
+                if (root.windowMode && mouse.button === Qt.LeftButton && !root.cardAt(mouse) && !root.mediaButtonAt(mouse))
                     root.fullScreen ? root.showNormal() : root.showFullScreen()
             }
             // Takes over from the MouseArea once the pointer passes the drag threshold, so a drag is no click.
@@ -154,6 +163,12 @@ Window {
                 checked: root.tracker.muted
                 onToggled: root.tracker.muted = checked
             }
+            MacMenuItem {
+                text: "Media bar"
+                checkable: true
+                checked: root.media.enabled
+                onToggled: root.media.enabled = checked
+            }
             MenuSeparator {
                 contentItem: Rectangle { implicitHeight: 1; color: Theme.hairline }
                 topPadding: 4; bottomPadding: 4; leftPadding: 8; rightPadding: 8
@@ -200,6 +215,7 @@ Window {
             id: list
             anchors.fill: parent
             anchors.margins: 1  // inside the panel's border
+            anchors.bottomMargin: 1 + (root.mediaShown ? mediaBar.height : 0)
             visible: !root.windowMode && !root.compact
             interactive: count > root.maxRows
             clip: true
@@ -330,6 +346,7 @@ Window {
                 Math.floor((width - (columns - 1) * flow.spacing) / columns))
             anchors.fill: parent
             anchors.margins: 20
+            anchors.bottomMargin: 20 + (root.mediaShown ? mediaBar.height : 0)
             visible: root.windowMode
             contentHeight: flow.height
             clip: true
@@ -480,12 +497,31 @@ Window {
             }
         }
 
+        MediaBar {
+            id: mediaBar
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 1  // inside the panel's border
+            x: 1
+            width: parent.width - 2
+            visible: root.mediaShown
+            media: root.media
+            large: root.windowMode
+        }
+
         Crab {
             anchors.centerIn: parent
-            visible: rows.count === 0
+            visible: rows.count === 0 && (root.windowMode || !root.mediaShown)
             pixel: root.windowMode ? 5 : 2
             status: "Idle"
         }
+    }
+
+    // The Media bar button under the pointer, or null.
+    function mediaButtonAt(mouse) {
+        if (!mediaShown)
+            return null
+        const p = mediaBar.mapFromItem(null, mouse.x, mouse.y)
+        return mediaBar.buttonAt(p.x, p.y)
     }
 
     // The Card under the pointer in Window mode, or null on the background.

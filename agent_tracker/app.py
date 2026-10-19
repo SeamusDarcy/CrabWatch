@@ -13,7 +13,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from agent_tracker import jump, model, pin, settings, store
+from agent_tracker import jump, media, model, pin, settings, store
 
 REFRESH_MS = 1000
 SOUNDS = Path(__file__).parent / "sounds"
@@ -111,6 +111,64 @@ class Tracker(QObject):
         settings.save(self._settings_path, self.settings)
 
     muted = Property(bool, _get_muted, _set_muted, notify=mutedChanged)
+
+
+class Media(QObject):
+    """The Media bar's Player, checked once a second, and its controls."""
+
+    changed = Signal()
+
+    def __init__(self, settings, save_settings):
+        super().__init__()
+        self._settings = settings  # shared with the Tracker, like WindowLayout's
+        self._save_settings = save_settings
+        self._now = {}
+        self._timer = QTimer(self, interval=REFRESH_MS, timeout=self.refresh)
+        self._timer.start()
+        self.refresh()
+
+    def refresh(self):
+        now = media.now_playing() if self._settings["media_bar"] else {}
+        if now != self._now:
+            self._now = now
+            self.changed.emit()
+
+    @Property("QVariantMap", notify=changed)
+    def now(self):
+        return self._now
+
+    def _get_enabled(self):
+        return self._settings["media_bar"]
+
+    def _set_enabled(self, enabled):
+        if enabled != self._settings["media_bar"]:
+            self._settings["media_bar"] = enabled
+            self._save_settings()
+            self.refresh()
+            self.changed.emit()
+
+    enabled = Property(bool, _get_enabled, _set_enabled, notify=changed)
+
+    @Slot()
+    def playPause(self):
+        if self._now:
+            media.play_pause(self._now["player"])
+            self.refresh()
+
+    @Slot()
+    def next(self):
+        if self._now:
+            media.next_track(self._now["player"])
+            self.refresh()
+
+    @Slot(float)
+    def setVolume(self, volume):
+        """Shown at once, so quick wheel steps build on each other before the next check."""
+        if self._now and self._now["volume"] >= 0:
+            volume = min(1.0, max(0.0, volume))
+            media.set_volume(self._now["player"], volume)
+            self._now = {**self._now, "volume": volume}
+            self.changed.emit()
 
 
 class WindowLayout(QObject):
@@ -289,7 +347,8 @@ def main():
     server.newConnection.connect(read_command)
 
     engine = QQmlApplicationEngine()
-    engine.setInitialProperties({"tracker": tracker, "windowLayout": window_layout})
+    media_bar = Media(tracker.settings, tracker.save_settings)
+    engine.setInitialProperties({"tracker": tracker, "windowLayout": window_layout, "media": media_bar})
     engine.load(Path(__file__).parent / "qml" / "Main.qml")
     if not engine.rootObjects():
         sys.exit(1)

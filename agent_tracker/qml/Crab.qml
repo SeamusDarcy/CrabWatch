@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: crab
 
-    property string status: "Done"   // Working, Needs input, Done or Idle
+    property string status: "Done"   // Working, Needs input, Done or Idle; Playing on the Media bar
     property bool celebrating: false  // a finished Subagent's one-off celebration
     property string accessory: ""     // a name from agent_tracker/accessory.py
     property int pixel: 2             // screen pixels per grid pixel
@@ -163,6 +163,8 @@ Item {
         case "Needs input":  // wave and hop
             return { dx: 0, dy: f % 6 < 3 ? -1 : 0, armsUp: f % 6 < 3, legs: 0, eyesOpen: true,
                      mark: f % 8 < 6 ? "alert" : "" }
+        case "Playing":  // the Media bar's Crab bobs to the music
+            return { dx: 0, dy: Math.floor(f / 2) % 2 ? -1 : 0, armsUp: false, legs: 0, eyesOpen: true, mark: "" }
         case "Idle":  // asleep
             return { dx: 0, dy: 0, armsUp: false, legs: 0, eyesOpen: false,
                      mark: f % 16 < 8 ? "z" : "" }

@@ -17,6 +17,7 @@ DEFAULTS = {
     "window_width": 960,  # Window mode's size and screen, as last left
     "window_height": 640,
     "window_screen": "",  # empty means the primary screen
+    "media_bar": True,
 }
 
 
