@@ -12,6 +12,7 @@ QtObject {
     readonly property color menuBackground: "#f5282c34"
     readonly property color hairline: "#26c3c7d1"
     readonly property color hover: "#14c3c7d1"
+    readonly property int radius: 8
 
     function statusColor(status) {
         return status === "Working" ? accent : status === "Needs input" ? attention : secondaryLabel

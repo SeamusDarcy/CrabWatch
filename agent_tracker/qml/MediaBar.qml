@@ -90,8 +90,9 @@ Item {
     // The Player's volume as a thin line along the bottom edge.
     Rectangle {
         anchors.bottom: parent.bottom
+        x: Theme.radius  // clear of the panel's rounded corners
         visible: bar.hasVolume
-        width: parent.width * (bar.hasVolume ? bar.now.volume : 0)
+        width: (parent.width - 2 * Theme.radius) * (bar.hasVolume ? bar.now.volume : 0)
         height: 2
         color: Theme.accent
         opacity: 0.6

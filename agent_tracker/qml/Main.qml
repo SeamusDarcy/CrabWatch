@@ -21,7 +21,7 @@ Window {
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
     readonly property int pinnedHeight: empty ? 44 : compact ? 36
-        : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height : 0) + 2
+        : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
     // Window mode: the user sizes the window, starting from the size it was last left at.
     // Minimum sizes are set here, not bound, so they change before the size does.
     function applyMode() {
@@ -77,9 +77,10 @@ Window {
         function onRowsChanged() { root.syncRows() }
     }
 
-    // A dark translucent panel with a hairline edge and square corners, like a terminal pane.
+    // A dark translucent panel with a hairline edge and rounded corners. The Compact view is a pill.
     Rectangle {
         anchors.fill: parent
+        radius: root.fullScreen ? 0 : !root.windowMode && root.compact ? height / 2 : Theme.radius
         border.color: Theme.hairline
         border.width: 1
         color: Theme.background
@@ -215,7 +216,9 @@ Window {
             id: list
             anchors.fill: parent
             anchors.margins: 1  // inside the panel's border
-            anchors.bottomMargin: 1 + (root.mediaShown ? mediaBar.height : 0)
+            // Clear of the rounded corners, so the Row highlight stays inside them.
+            anchors.topMargin: Theme.radius / 2
+            anchors.bottomMargin: root.mediaShown ? mediaBar.height + 1 : Theme.radius / 2
             visible: !root.windowMode && !root.compact
             interactive: count > root.maxRows
             clip: true
@@ -376,6 +379,7 @@ Window {
                         visible: !subagent
                         width: cards.cardWidth
                         height: body.height + 32
+                        radius: 10
                         color: cardHover.hovered ? "#17ffffff" : "#0dffffff"
                         border.color: alert === "inactive" ? Theme.hairline : Theme.accent
                         border.width: alert === "inactive" ? 1 : 1.5
