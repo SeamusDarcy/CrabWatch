@@ -174,7 +174,7 @@ Item {
     }
     // An Alert: a few quick hops on top of the Status animation. Whole grid pixels keep it sharp.
     property int hop: 0
-    property int bounceHeight: 4  // grid pixels; Window mode uses a bigger bounce
+    property int bounceHeight: 4  // grid pixels; the Dock bounces the whole Card instead
     property string alert: "inactive"  // the Agent's Alert kind: due, silenced or inactive
     property int alertRepeat: 0
     // Changes on entering an alerting Status and on each repeat; the sound plays on the same change.

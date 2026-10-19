@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, QUrl, Signal, Slot
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
-from PySide6.QtGui import QFont, QGuiApplication, QWindow
+from PySide6.QtGui import QFont, QGuiApplication, QRegion
 from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
@@ -172,10 +172,7 @@ class Media(QObject):
 
 
 class WindowLayout(QObject):
-    """The Tracker window's mode, view, Pin and size, and the KWin rule that keeps it there.
-
-    In Window mode it also remembers the window's size and screen.
-    """
+    """The Tracker window's mode, view, Pin and Dock screen, and the KWin rule that keeps it there."""
 
     changed = Signal()
 
@@ -197,7 +194,7 @@ class WindowLayout(QObject):
     def attach(self, window):
         self._window = window
         # Through a lambda: connected directly, the signal's value would become the timer's interval.
-        for signal in (window.widthChanged, window.heightChanged, window.screenChanged):
+        for signal in (window.widthChanged, window.heightChanged):
             signal.connect(lambda *_: self._timer.start())
         self._apply()
 
@@ -209,6 +206,12 @@ class WindowLayout(QObject):
     def screens(self):
         return [{"name": s.name(), "label": f"{s.name()} {s.model()}".strip()} for s in self._app.screens()]
 
+    @Property("QVariantList", notify=changed)
+    def dockScreens(self):
+        """The screens the Dock may use: all but the primary one."""
+        primary = self._primary()
+        return [s for s in self.screens if s["name"] != primary]
+
     @Property("QVariantList", constant=True)
     def corners(self):
         return [{"name": c, "label": c.replace("-", " ").capitalize()} for c in pin.CORNERS]
@@ -216,30 +219,52 @@ class WindowLayout(QObject):
     @Property(str, notify=changed)
     def screen(self):
         """The screen the Tracker is pinned to."""
-        return pin.chosen_screen(self._screens(), self._app.primaryScreen().name(), self._settings["pin_screen"]).name
+        return pin.chosen_screen(self._screens(), self._primary(), self._settings["pin_screen"]).name
 
     def _screens(self):
         return [pin.Screen(s.name(), *s.geometry().getRect()) for s in self._app.screens()]
+
+    def _primary(self):
+        return self._app.primaryScreen().name()
+
+    def _dock_screen(self):
+        return pin.dock_screen(self._screens(), self._primary(), self._settings["dock_screen"])
 
     @Property(str, notify=changed)
     def corner(self):
         return self._settings["pin_corner"]
 
     @Property(bool, notify=changed)
-    def windowMode(self):
-        return self._settings["mode"] == "window"
+    def dockChosen(self):
+        """Dock mode is the chosen mode, even while no screen allows it."""
+        return self._settings["mode"] == "dock"
+
+    @Property(bool, notify=changed)
+    def dockMode(self):
+        """The Dock is showing: Dock mode is chosen and a screen other than the primary one is connected."""
+        return self.dockChosen and self._dock_screen() is not None
+
+    @Property(str, notify=changed)
+    def dockScreen(self):
+        s = self._dock_screen()
+        return s.name if s else ""
 
     @Property(int, notify=changed)
-    def windowWidth(self):
-        return self._settings["window_width"]
+    def dockWidth(self):
+        s = self._dock_screen()
+        return pin.dock_geometry(s)[2] if s else 0
 
-    @Property(int, notify=changed)
-    def windowHeight(self):
-        return self._settings["window_height"]
+    @Property(int, constant=True)
+    def dockWindowHeight(self):
+        return pin.DOCK_HEIGHT + pin.DOCK_HEADROOM
+
+    @Property(int, constant=True)
+    def dockHeight(self):
+        return pin.DOCK_HEIGHT
 
     @Slot()
     def toggleMode(self):
-        self._set_mode("pinned" if self.windowMode else "window")
+        self._set_mode("pinned" if self.dockChosen else "dock")
 
     def _set_mode(self, mode):
         self._settings["mode"] = mode
@@ -259,6 +284,12 @@ class WindowLayout(QObject):
         self._settings.update(pin_screen=screen, pin_corner=corner)
         self._set_mode("pinned")
 
+    @Slot(str)
+    def dockTo(self, screen):
+        """Choosing a Dock screen also switches to Dock mode."""
+        self._settings["dock_screen"] = screen
+        self._set_mode("dock")
+
     def _screens_changed(self, *_):
         self.changed.emit()
         self._timer.start()
@@ -266,28 +297,19 @@ class WindowLayout(QObject):
     def _apply(self):
         if self._window is None:
             return
-        screens = self._screens()
-        size = (self._window.width(), self._window.height())
-        primary = self._app.primaryScreen().name()
-        if self.windowMode:
-            if self._window.isVisible():  # before it maps, its screen is not yet the one KWin puts it on
-                self._remember_window(size)
-            rule = pin.window_rule(screens, primary, self._settings["window_screen"])
+        if self.dockMode:
+            x, y, w, h = pin.dock_geometry(self._dock_screen())
+            # Clicks pass through the headroom above the Dock to the window below.
+            self._window.setMask(QRegion(0, pin.DOCK_HEADROOM, w, h - pin.DOCK_HEADROOM))
         else:
-            saved = self._settings["pin_screen"]
-            rule = pin.pinned_rule(*pin.place(screens, primary, saved, self.corner, size))
+            self._window.setMask(QRegion())
+            size = (self._window.width(), self._window.height())
+            x, y = pin.place(self._screens(), self._primary(), self._settings["pin_screen"], self.corner, size)
+        rule = pin.pinned_rule(x, y)
         if rule != self._written:
             pin.write_rule(self._rules_path, rule)
             self._reload_kwin()
             self._written = rule
-
-    def _remember_window(self, size):
-        remembered = {"window_screen": self._window.screen().name()}
-        if self._window.visibility() != QWindow.Visibility.FullScreen:
-            remembered.update(window_width=size[0], window_height=size[1])
-        if any(self._settings[k] != v for k, v in remembered.items()):
-            self._settings.update(remembered)
-            self._save_settings()
 
 
 def reload_kwin():

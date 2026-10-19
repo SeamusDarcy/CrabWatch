@@ -13,10 +13,8 @@ DEFAULTS = {
     "view": "full",  # Pinned mode's view: "full" or "compact"
     "pin_screen": "DP-6",  # screen connector name; the primary screen when it is unplugged or empty
     "pin_corner": "top-left",
-    "mode": "pinned",  # "pinned" or "window"
-    "window_width": 960,  # Window mode's size and screen, as last left
-    "window_height": 640,
-    "window_screen": "",  # empty means the primary screen
+    "mode": "pinned",  # "pinned" or "dock"
+    "dock_screen": "DP-6",  # never the primary screen; another one when it is unplugged
     "media_bar": True,
 }
 
@@ -31,7 +29,10 @@ def load(path):
         saved = json.loads(Path(path).read_text())
     except (OSError, ValueError):
         saved = {}
-    return {**DEFAULTS, **(saved if isinstance(saved, dict) else {})}
+    loaded = {**DEFAULTS, **(saved if isinstance(saved, dict) else {})}
+    if loaded["mode"] == "window":  # Window mode was replaced by Dock mode
+        loaded["mode"] = "dock"
+    return loaded
 
 
 def save(path, settings):

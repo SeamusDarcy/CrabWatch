@@ -1,6 +1,6 @@
-"""Pinned mode: the KWin rule file merge and where the Pin puts the Tracker."""
+"""The KWin rule file merge, where the Pin puts the Tracker, and where the Dock goes."""
 
-from agent_tracker.pin import Screen, place, pinned_rule, window_rule, write_rule
+from agent_tracker.pin import Screen, dock_geometry, dock_screen, place, pinned_rule, write_rule
 
 USER_RULES = """\
 [General]
@@ -116,19 +116,19 @@ def test_no_saved_corner_means_top_left():
     assert place(SCREENS, PRIMARY, None, None, SIZE) == (1928, 8)
 
 
-def test_window_mode_rule_turns_the_pin_off_but_starts_on_the_saved_screen(tmp_path):
-    rc = tmp_path / "kwinrulesrc"
-    write_rule(rc, pinned_rule(1900, 0))
-
-    write_rule(rc, window_rule(SCREENS, PRIMARY, "eDP-1"))
-
-    ours = groups(rc)["agent-tracker"]
-    # Forced off: "don't affect" would leave the pinned window above and out of the taskbar.
-    for flag in ("above", "skiptaskbar", "skipswitcher"):
-        assert ours[flag] == "false" and ours[flag + "rule"] == "2"
-    # Applied only when the window opens, so the user can still move it.
-    assert ours["position"] == "40,1120" and ours["positionrule"] == "3"
+def test_the_dock_sits_along_the_bottom_of_its_screen_a_margin_inside():
+    s = dock_screen(SCREENS, PRIMARY, "eDP-1")
+    # 60px Dock, 8px off the bottom, with 12px above for a Card to bounce into.
+    assert dock_geometry(s) == (8, 2200, 1904, 72)
 
 
-def test_window_mode_on_an_unplugged_screen_opens_on_the_primary_screen():
-    assert window_rule(SCREENS, PRIMARY, "HDMI-1")["position"] == "1960,40"
+def test_the_dock_never_goes_on_the_primary_screen():
+    assert dock_screen(SCREENS, PRIMARY, "DP-5").name != PRIMARY
+
+
+def test_an_unplugged_dock_screen_falls_back_to_another_that_is_not_primary():
+    assert dock_screen(SCREENS, PRIMARY, "HDMI-1").name in ("eDP-1", "DP-6")
+
+
+def test_with_only_the_primary_screen_there_is_no_dock_screen():
+    assert dock_screen([Screen("eDP-1", 0, 0, 1920, 1200)], "eDP-1", "DP-6") is None

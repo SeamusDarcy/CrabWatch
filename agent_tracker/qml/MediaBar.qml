@@ -5,12 +5,13 @@ import QtQuick
 Item {
     id: bar
     required property QtObject media
-    property bool large: false  // Window mode
+    property bool docked: false  // at the right end of the Dock: larger, no top line
     readonly property var now: media.now
     readonly property bool hasVolume: now.volume !== undefined && now.volume >= 0
-    height: large ? 56 : 30
+    height: docked ? 56 : 30
 
     Rectangle {
+        visible: !bar.docked
         width: parent.width
         height: 1
         color: Theme.hairline
@@ -23,31 +24,31 @@ Item {
 
     Row {
         id: content
-        x: bar.large ? 20 : 10
+        x: bar.docked ? 8 : 10
         anchors.verticalCenter: parent.verticalCenter
-        spacing: bar.large ? 12 : 7
+        spacing: bar.docked ? 12 : 7
 
         Crab {
             anchors.verticalCenter: parent.verticalCenter
-            pixel: bar.large ? 3 : 2
+            pixel: bar.docked ? 3 : 2
             status: bar.now.playing ? "Playing" : "Done"
             accessory: "headphones"
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: bar.width - content.x - buttons.width - (bar.large ? 20 : 10) - 2 * content.spacing - (bar.large ? 48 : 32)
+            width: bar.width - content.x - buttons.width - (bar.docked ? 6 : 10) - 2 * content.spacing - (bar.docked ? 48 : 32)
             Text {
                 width: parent.width
-                text: bar.large || !bar.now.artist ? bar.now.title || "" : bar.now.title + " · " + bar.now.artist
+                text: bar.docked || !bar.now.artist ? bar.now.title || "" : bar.now.title + " · " + bar.now.artist
                 textFormat: Text.PlainText
                 color: Theme.label
-                font.pixelSize: bar.large ? 14 : 12
+                font.pixelSize: bar.docked ? 14 : 12
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
             Text {
                 width: parent.width
-                visible: bar.large && text !== ""
+                visible: bar.docked && text !== ""
                 text: bar.now.artist || ""
                 textFormat: Text.PlainText
                 color: Theme.secondaryLabel
@@ -60,7 +61,7 @@ Item {
     Row {
         id: buttons
         anchors.right: parent.right
-        anchors.rightMargin: bar.large ? 14 : 4
+        anchors.rightMargin: bar.docked ? 6 : 4
         anchors.verticalCenter: parent.verticalCenter
 
         Repeater {
@@ -73,7 +74,7 @@ Item {
                 readonly property string action: modelData.action
                 function press() { action === "playPause" ? bar.media.playPause() : bar.media.next() }
                 visible: modelData.shown
-                width: bar.large ? 36 : 26
+                width: bar.docked ? 30 : 26
                 height: width
                 color: buttonHover.hovered ? Theme.hover : "transparent"
                 HoverHandler { id: buttonHover }
@@ -81,7 +82,7 @@ Item {
                     anchors.centerIn: parent
                     text: parent.modelData.glyph
                     color: Theme.label
-                    font.pixelSize: bar.large ? 16 : 12
+                    font.pixelSize: bar.docked ? 16 : 12
                 }
             }
         }

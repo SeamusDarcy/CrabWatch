@@ -11,35 +11,19 @@ Window {
     readonly property int rowHeight: 30
     readonly property int maxRows: 8
     readonly property bool compact: windowLayout.compact
-    readonly property bool windowMode: windowLayout.windowMode
-    readonly property bool fullScreen: visibility === Window.FullScreen
+    readonly property bool dockMode: windowLayout.dockMode
 
-    // The Media bar shows in the Full view and Window mode while a Player qualifies.
-    readonly property bool mediaShown: !!media.now.player && (windowMode || !compact)
+    // The Media bar shows in the Full view and Dock mode while a Player qualifies.
+    readonly property bool mediaShown: !!media.now.player && (dockMode || !compact)
     readonly property bool empty: rows.count === 0 && !mediaShown
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
     readonly property int pinnedHeight: empty ? 44 : compact ? 36
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
-    // Window mode: the user sizes the window, starting from the size it was last left at.
-    // Minimum sizes are set here, not bound, so they change before the size does.
-    function applyMode() {
-        if (windowMode) {
-            minimumWidth = 340
-            minimumHeight = 240
-            width = windowLayout.windowWidth
-            height = windowLayout.windowHeight
-        } else {
-            if (fullScreen)
-                showNormal()
-            minimumWidth = 0
-            minimumHeight = 0
-            width = Qt.binding(() => pinnedWidth)
-            height = Qt.binding(() => pinnedHeight)
-        }
-    }
-    onWindowModeChanged: applyMode()
+    // Dock mode: the Dock's width is set by its screen; the window adds headroom for a Card to bounce into.
+    width: dockMode ? windowLayout.dockWidth : pinnedWidth
+    height: dockMode ? windowLayout.dockWindowHeight : pinnedHeight
     visible: false  // shown from Python once the KWin rule is written
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -68,19 +52,20 @@ Window {
         sessionCount = fresh.filter(r => !r.subagent).length
     }
 
-    Component.onCompleted: {
-        applyMode()
-        syncRows()
-    }
+    Component.onCompleted: syncRows()
     Connections {
         target: root.tracker
         function onRowsChanged() { root.syncRows() }
     }
 
     // A dark translucent panel with a hairline edge and rounded corners. The Compact view is a pill.
+    // The Dock sits at the bottom of its window, below the headroom.
     Rectangle {
-        anchors.fill: parent
-        radius: root.fullScreen ? 0 : !root.windowMode && root.compact ? height / 2 : Theme.radius
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.dockMode ? root.windowLayout.dockHeight : parent.height
+        radius: root.dockMode ? 20 : root.compact ? height / 2 : Theme.radius
         border.color: Theme.hairline
         border.width: 1
         color: Theme.background
@@ -88,7 +73,7 @@ Window {
         // Right click opens the menu. A left click on a Media bar button runs it, in either mode.
         // Pinned mode: left click on a Row in the Full view acknowledges its Alert and jumps to its Session;
         // anywhere else it switches between the Compact view and the Full view.
-        // Window mode: click a Card to jump, drag to move the window, double-click the background for full screen.
+        // Dock mode: left click on a Card acknowledges its Alert and jumps to its Session.
         // Above the views (z) so a scrolling view can't swallow clicks; wheel events still pass through.
         MouseArea {
             anchors.fill: parent
@@ -99,7 +84,7 @@ Window {
                     menu.popup()
                 } else if (root.mediaButtonAt(mouse)) {
                     root.mediaButtonAt(mouse).press()
-                } else if (root.windowMode) {
+                } else if (root.dockMode) {
                     const card = root.cardAt(mouse)
                     if (card)
                         root.tracker.jumpTo(card.key)
@@ -109,49 +94,6 @@ Window {
                         root.tracker.jumpTo(rows.get(i).key)
                     else
                         root.windowLayout.toggleView()
-                }
-            }
-            onDoubleClicked: (mouse) => {
-                if (root.windowMode && mouse.button === Qt.LeftButton && !root.cardAt(mouse) && !root.mediaButtonAt(mouse))
-                    root.fullScreen ? root.showNormal() : root.showFullScreen()
-            }
-            // Takes over from the MouseArea once the pointer passes the drag threshold, so a drag is no click.
-            DragHandler {
-                target: null
-                enabled: root.windowMode
-                onActiveChanged: if (active) root.startSystemMove()
-            }
-        }
-
-        // Window mode: resize by the edges and corners. Corners come last so they sit on top.
-        Item {
-            anchors.fill: parent
-            z: 2
-            visible: root.windowMode && !root.fullScreen
-            Repeater {
-                model: [Qt.LeftEdge, Qt.RightEdge, Qt.TopEdge, Qt.BottomEdge,
-                        Qt.TopEdge | Qt.LeftEdge, Qt.TopEdge | Qt.RightEdge,
-                        Qt.BottomEdge | Qt.LeftEdge, Qt.BottomEdge | Qt.RightEdge]
-                Item {
-                    id: grip
-                    required property int modelData
-                    readonly property bool atLeft: modelData & Qt.LeftEdge
-                    readonly property bool atRight: modelData & Qt.RightEdge
-                    readonly property bool atTop: modelData & Qt.TopEdge
-                    readonly property bool atBottom: modelData & Qt.BottomEdge
-                    x: atRight ? parent.width - 6 : 0
-                    y: atBottom ? parent.height - 6 : 0
-                    width: atLeft || atRight ? 6 : parent.width
-                    height: atTop || atBottom ? 6 : parent.height
-                    HoverHandler {
-                        cursorShape: !(grip.atTop || grip.atBottom) ? Qt.SizeHorCursor
-                                   : !(grip.atLeft || grip.atRight) ? Qt.SizeVerCursor
-                                   : grip.atTop === grip.atLeft ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
-                    }
-                    DragHandler {
-                        target: null
-                        onActiveChanged: if (active) root.startSystemResize(grip.modelData)
-                    }
                 }
             }
         }
@@ -175,12 +117,14 @@ Window {
                 topPadding: 4; bottomPadding: 4; leftPadding: 8; rightPadding: 8
             }
             MacMenuItem {
-                text: root.windowMode ? "Pinned mode" : "Window mode"
+                text: "Dock mode"
+                checkable: true
+                checked: root.windowLayout.dockChosen
                 onTriggered: root.windowLayout.toggleMode()
             }
             MacMenuItem {
                 text: root.compact ? "Full view" : "Compact view"
-                enabled: !root.windowMode
+                enabled: !root.dockMode
                 onTriggered: root.windowLayout.toggleView()
             }
             MacMenu {
@@ -210,6 +154,24 @@ Window {
                     onObjectRemoved: (index, object) => pinMenu.removeMenu(object)
                 }
             }
+            MacMenu {
+                id: dockMenu
+                title: "Dock on screen"
+                enabled: root.windowLayout.dockScreens.length > 0
+
+                Instantiator {
+                    model: root.windowLayout.dockScreens
+                    delegate: MacMenuItem {
+                        required property var modelData
+                        text: modelData.label
+                        checkable: true
+                        checked: root.windowLayout.dockChosen && root.windowLayout.dockScreen === modelData.name
+                        onTriggered: root.windowLayout.dockTo(modelData.name)
+                    }
+                    onObjectAdded: (index, object) => dockMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => dockMenu.removeItem(object)
+                }
+            }
         }
 
         ListView {
@@ -219,7 +181,7 @@ Window {
             // Clear of the rounded corners, so the Row highlight stays inside them.
             anchors.topMargin: Theme.radius / 2
             anchors.bottomMargin: root.mediaShown ? mediaBar.height + 1 : Theme.radius / 2
-            visible: !root.windowMode && !root.compact
+            visible: !root.dockMode && !root.compact
             interactive: count > root.maxRows
             clip: true
             model: rows
@@ -303,7 +265,7 @@ Window {
             id: crabs
             x: 12
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.windowMode && root.compact
+            visible: !root.dockMode && root.compact
 
             Repeater {
                 model: rows
@@ -337,36 +299,53 @@ Window {
             }
         }
 
-        // Window mode: one Card per Session. A Card is its Main agent's Row; it lists its own Subagent Rows.
-        // Cards stretch to fill the width, up to maxCardWidth, and the grid sits centred in the window.
-        Flickable {
-            id: cards
-            readonly property int minCardWidth: 320
-            readonly property int maxCardWidth: 560
-            readonly property int columns: Math.max(1, Math.min(root.sessionCount,
-                Math.floor((width + flow.spacing) / (minCardWidth + flow.spacing))))
-            readonly property int cardWidth: Math.min(maxCardWidth,
-                Math.floor((width - (columns - 1) * flow.spacing) / columns))
+        // Dock mode: one Card per Agent, centred on the Dock. Subagent Cards sit smaller right after their Main agent's.
+        // Cards share the space between the Media bar's area and its mirror on the left, so the centre never moves.
+        Item {
+            id: dock
             anchors.fill: parent
-            anchors.margins: 20
-            anchors.bottomMargin: 20 + (root.mediaShown ? mediaBar.height : 0)
-            visible: root.windowMode
-            contentHeight: flow.height
-            clip: true
+            visible: root.dockMode
 
-            Flow {
-                id: flow
-                width: cards.columns * cards.cardWidth + (cards.columns - 1) * spacing
-                x: (cards.width - width) / 2
-                y: Math.max(0, (cards.height - height) / 2)
-                spacing: 20
+            readonly property int mediaWidth: 240
+            readonly property int available: width - 2 * (mediaWidth + 16)
+            readonly property int mains: root.sessionCount
+            readonly property int subs: rows.count - mains
+            readonly property int gaps: Math.max(0, mains - 1) * 16 + subs * 4
+            readonly property real subShare: 0.75  // a Subagent Card's width against its Main agent's
+            readonly property int minWidth: 140
+            readonly property int maxWidth: 320
+            readonly property int mainCrabOnlyWidth: 60
+            readonly property int subCrabOnlyWidth: 40
+            // Cards with text while they fit at minWidth; past that Subagents go Crab-only first, then Main agents.
+            readonly property real withText: (available - gaps) / (mains + subShare * subs)
+            readonly property real subsCrabOnly: (available - gaps - subs * subCrabOnlyWidth) / Math.max(1, mains)
+            readonly property bool subCrabOnly: withText < minWidth
+            readonly property bool mainCrabOnly: subCrabOnly && subsCrabOnly < minWidth
+            readonly property int mainWidth: mainCrabOnly ? mainCrabOnlyWidth
+                : Math.min(maxWidth, Math.floor(subCrabOnly ? subsCrabOnly : withText))
+            readonly property int subWidth: subCrabOnly ? subCrabOnlyWidth : Math.floor(mainWidth * subShare)
+
+            // Clips Cards that still don't fit when all are Crab-only; reaches up into the headroom for the bounce.
+            Item {
+                readonly property int headroom: root.windowLayout.dockWindowHeight - root.windowLayout.dockHeight
+                x: dock.mediaWidth + 16
+                y: -headroom
+                width: dock.available
+                height: dock.height + headroom
+                clip: true
+
+            Row {
+                id: dockCards
+                x: Math.max(0, (parent.width - width) / 2)
+                y: parent.headroom + 3
+                height: 46
 
                 Repeater {
                     model: rows
-                    delegate: Rectangle {
+                    delegate: Item {
                         id: card
+                        required property int index
                         required property string key
-                        required property string session
                         required property bool subagent
                         required property string label
                         required property string activity
@@ -374,148 +353,126 @@ Window {
                         required property string accessory
                         required property string alert
                         required property int alertRepeat
-                        required property string since
-                        required property string recentText
-                        visible: !subagent
-                        width: cards.cardWidth
-                        height: body.height + 32
-                        radius: 10
-                        color: cardHover.hovered ? "#17ffffff" : "#0dffffff"
-                        border.color: alert === "inactive" ? Theme.hairline : Theme.accent
-                        border.width: alert === "inactive" ? 1 : 1.5
+                        readonly property bool finished: subagent && status === "Done"
+                        readonly property bool crabOnly: subagent ? dock.subCrabOnly : dock.mainCrabOnly
+                        readonly property int gap: index === 0 ? 0 : subagent ? 4 : 16
+                        width: gap + tile.width
+                        height: parent.height
 
-                        HoverHandler { id: cardHover }
+                        FadeOut on opacity { running: card.finished }
 
-                        Column {
-                            id: body
-                            x: 16; y: 16
-                            width: parent.width - 32
-                            spacing: 10
+                        Rectangle {
+                            id: tile
+                            property real hop: 0
+                            x: card.gap
+                            y: card.height - height + hop
+                            width: card.subagent ? dock.subWidth : dock.mainWidth
+                            height: card.subagent ? 36 : 46
+                            radius: 12
+                            color: tileHover.hovered ? "#17ffffff" : "#0dffffff"
+                            border.color: card.alert === "inactive" ? Theme.hairline : Theme.accent
+                            border.width: card.alert === "inactive" ? 1 : 1.5
 
-                            Row {
-                                spacing: 12
-                                Crab {
-                                    id: crab
-                                    pixel: 5
-                                    bounceHeight: 6
-                                    status: card.status
-                                    accessory: card.accessory
-                                    alert: card.alert
-                                    alertRepeat: card.alertRepeat
-                                }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: body.width - crab.width - 12
-                                    spacing: 2
-                                    Text {
-                                        width: parent.width
-                                        text: card.label
-                                        textFormat: Text.PlainText
-                                        color: Theme.label
-                                        font.pixelSize: 15
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        visible: text !== ""
-                                        text: card.activity
-                                        textFormat: Text.PlainText
-                                        color: Theme.secondaryLabel
-                                        font.pixelSize: 13
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        text: card.status + " · " + card.since
-                                        color: Theme.statusColor(card.status)
-                                        font.pixelSize: 12
-                                        font.weight: Font.Medium
-                                    }
-                                }
+                            HoverHandler { id: tileHover }
+
+                            Crab {
+                                id: dockCrab
+                                x: card.crabOnly ? (tile.width - width) / 2 : 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                pixel: card.subagent ? 2 : 3
+                                bounceHeight: 0  // the whole Card bounces instead
+                                status: card.status
+                                accessory: card.accessory
+                                alert: card.alert
+                                alertRepeat: card.alertRepeat
+                                celebrating: card.finished
                             }
-
-                            // This Session's Subagents: every Row is here, only the matching ones show.
-                            Repeater {
-                                model: rows
-                                delegate: Row {
-                                    id: sub
-                                    required property string session
-                                    required property bool subagent
-                                    required property string label
-                                    required property string activity
-                                    required property string status
-                                    required property string accessory
-                                    required property string alert
-                                    required property int alertRepeat
-                                    required property string since
-                                    readonly property bool finished: status === "Done"
-                                    visible: subagent && session === card.session
-                                    leftPadding: 16
-                                    spacing: 8
-
-                                    FadeOut on opacity { running: sub.visible && sub.finished }
-
-                                    Crab {
-                                        id: subCrab
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        pixel: 3
-                                        bounceHeight: 6
-                                        status: sub.status
-                                        accessory: sub.accessory
-                                        alert: sub.alert
-                                        alertRepeat: sub.alertRepeat
-                                        celebrating: sub.finished
-                                    }
-                                    Column {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: body.width - 16 - subCrab.width - 8
-                                        Text {
-                                            width: parent.width
-                                            text: [sub.label, sub.activity].filter(t => t !== "").join(" · ")
-                                            textFormat: Text.PlainText
-                                            color: Theme.label
-                                            font.pixelSize: 13
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            text: sub.status + " · " + sub.since
-                                            color: Theme.statusColor(sub.status)
-                                            font.pixelSize: 11
-                                        }
-                                    }
+                            Column {
+                                visible: !card.crabOnly
+                                x: dockCrab.x + dockCrab.width + 8
+                                width: tile.width - x - 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                Text {
+                                    width: parent.width
+                                    visible: !card.subagent
+                                    text: card.label
+                                    textFormat: Text.PlainText
+                                    color: Theme.label
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: card.activity || (card.subagent ? card.label : card.status)
+                                    textFormat: Text.PlainText
+                                    color: card.subagent ? Theme.label : Theme.secondaryLabel
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
                                 }
                             }
+                        }
 
-                            Text {
-                                width: parent.width
-                                visible: text !== ""
-                                text: card.recentText
-                                textFormat: Text.PlainText
-                                color: Theme.tertiaryLabel
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
-                            }
+                        // The Card's Status, as a dot beneath it.
+                        Rectangle {
+                            x: tile.x + (tile.width - width) / 2
+                            y: card.height + 4
+                            width: 4
+                            height: 4
+                            radius: 2
+                            color: Theme.statusColor(card.status)
+                        }
+
+                        // A Mac-style bounce on each Alert, timed with the sound.
+                        readonly property string alertBeat: alert === "inactive" ? "" : status + "/" + alertRepeat
+                        onAlertBeatChanged: if (alertBeat) bounce.restart()
+                        Component.onCompleted: if (alertBeat) bounce.restart()
+                        SequentialAnimation {
+                            id: bounce
+                            NumberAnimation { target: tile; property: "hop"; to: -12; duration: 160; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: tile; property: "hop"; to: 0; duration: 160; easing.type: Easing.InQuad }
+                            NumberAnimation { target: tile; property: "hop"; to: -6; duration: 110; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: tile; property: "hop"; to: 0; duration: 110; easing.type: Easing.InQuad }
                         }
                     }
                 }
             }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: rows.count === 0
+                text: "No agents"
+                color: Theme.tertiaryLabel
+                font.pixelSize: 13
+            }
+
+            // Sets the Media bar apart from the Cards, like the line before the Trash.
+            Rectangle {
+                visible: root.mediaShown
+                x: dock.width - dock.mediaWidth - 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 36
+                color: Theme.hairline
+            }
         }
 
+        // Along the bottom in the Full view; at the right end of the Dock.
         MediaBar {
             id: mediaBar
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1  // inside the panel's border
-            x: 1
-            width: parent.width - 2
+            y: root.dockMode ? (parent.height - height) / 2 : parent.height - height - 1  // inside the panel's border
+            x: root.dockMode ? parent.width - width - 4 : 1
+            width: root.dockMode ? dock.mediaWidth : parent.width - 2
             visible: root.mediaShown
             media: root.media
-            large: root.windowMode
+            docked: root.dockMode
         }
 
         Crab {
             anchors.centerIn: parent
-            visible: rows.count === 0 && (root.windowMode || !root.mediaShown)
-            pixel: root.windowMode ? 5 : 2
+            visible: rows.count === 0 && !root.dockMode && !root.mediaShown
+            pixel: 2
             status: "Idle"
         }
     }
@@ -528,10 +485,9 @@ Window {
         return mediaBar.buttonAt(p.x, p.y)
     }
 
-    // The Card under the pointer in Window mode, or null on the background.
+    // The Card under the pointer in Dock mode, or null on the background.
     function cardAt(mouse) {
-        const p = flow.mapFromItem(null, mouse.x, mouse.y)
-        const card = flow.childAt(p.x, p.y)
-        return card && card.visible ? card : null
+        const p = dockCards.mapFromItem(null, mouse.x, mouse.y)
+        return dockCards.childAt(p.x, p.y)
     }
 }

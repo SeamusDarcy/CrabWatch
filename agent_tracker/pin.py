@@ -1,4 +1,4 @@
-"""Pinned mode: the KWin window rule that pins the Tracker (ADR-0001)."""
+"""Pinned mode and Dock mode: the KWin window rule that pins the Tracker (ADR-0001)."""
 
 from pathlib import Path
 from typing import NamedTuple
@@ -7,11 +7,11 @@ from agent_tracker.settings import DEFAULTS
 
 GROUP = "agent-tracker"
 FORCE = "2"
-APPLY_INITIALLY = "3"
 CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"]
 DEFAULT_CORNER = DEFAULTS["pin_corner"]
 MARGIN = 8
-WINDOW_OFFSET = 40  # where Window mode opens, from the top-left of its screen
+DOCK_HEIGHT = 60
+DOCK_HEADROOM = 12  # clear space above the Dock for a Card to bounce into
 
 
 class Screen(NamedTuple):
@@ -42,33 +42,31 @@ def place(screens, primary, pin_screen, corner, size):
 
 def pinned_rule(x, y):
     """Keys for a rule that holds the Tracker at (x, y), above other windows, out of taskbar and alt-tab."""
-    return _rule("Agent Tracker pin", f"{x},{y}", FORCE, pinned=True)
-
-
-def window_rule(screens, primary, window_screen):
-    """Window mode: an ordinary window, opened on window_screen (or the primary one) and free to move.
-
-    The flags are forced off because "don't affect" would leave the window as the pin rule left it.
-    """
-    s = chosen_screen(screens, primary, window_screen)
-    position = f"{s.x + WINDOW_OFFSET},{s.y + WINDOW_OFFSET}"
-    return _rule("Agent Tracker window", position, APPLY_INITIALLY, pinned=False)
-
-
-def _rule(description, position, position_rule, pinned):
     rule = {
-        "Description": description,
+        "Description": "Agent Tracker pin",
         "wmclass": GROUP,  # the app's desktopFileName, which is its Wayland app id
         "wmclassmatch": "1",  # exact
         "wmclasscomplete": "false",
         "types": "1",  # normal windows
-        "position": position,
-        "positionrule": position_rule,
+        "position": f"{x},{y}",
+        "positionrule": FORCE,
     }
     for flag in ("above", "skiptaskbar", "skipswitcher"):
-        rule[flag] = "true" if pinned else "false"
+        rule[flag] = "true"
         rule[flag + "rule"] = FORCE
     return rule
+
+
+def dock_screen(screens, primary, saved):
+    """The Dock's screen: the saved one, else another that is not primary, else None."""
+    others = [s for s in screens if s.name != primary]
+    return next((s for s in others if s.name == saved), others[0] if others else None)
+
+
+def dock_geometry(screen):
+    """(x, y, width, height) of the Dock's window: the Dock a margin inside the bottom of screen, plus headroom."""
+    height = DOCK_HEIGHT + DOCK_HEADROOM
+    return screen.x + MARGIN, screen.y + screen.height - height - MARGIN, screen.width - 2 * MARGIN, height
 
 
 def write_rule(path, rule):

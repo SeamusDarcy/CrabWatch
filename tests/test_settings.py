@@ -5,7 +5,7 @@ def test_defaults_when_nothing_is_saved(tmp_path):
     assert settings.load(tmp_path / "settings.json") == {
         "idle_delay": 300, "alert_interval": 8, "muted": False,
         "view": "full", "pin_screen": "DP-6", "pin_corner": "top-left",
-        "mode": "pinned", "window_width": 960, "window_height": 640, "window_screen": "",
+        "mode": "pinned", "dock_screen": "DP-6",
         "media_bar": True,
     }
 
@@ -23,3 +23,9 @@ def test_a_broken_settings_file_falls_back_to_defaults(tmp_path):
     path.write_text("{not json")
 
     assert settings.load(path) == settings.DEFAULTS
+
+
+def test_a_saved_window_mode_loads_as_dock_mode(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text('{"mode": "window"}')
+    assert settings.load(path)["mode"] == "dock"
