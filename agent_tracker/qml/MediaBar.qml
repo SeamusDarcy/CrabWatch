@@ -8,7 +8,7 @@ Item {
     property bool docked: false  // at the right end of the Dock: larger, no top line
     readonly property var now: media.now
     readonly property bool hasVolume: now.volume !== undefined && now.volume >= 0
-    height: docked ? 46 : 30
+    height: docked ? 60 : 30
 
     Rectangle {
         visible: !bar.docked
@@ -30,19 +30,19 @@ Item {
 
         Crab {
             anchors.verticalCenter: parent.verticalCenter
-            pixel: 2
+            pixel: bar.docked ? 3 : 2
             status: bar.now.playing ? "Playing" : "Done"
             accessory: "headphones"
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: bar.width - content.x - buttons.width - (bar.docked ? 6 : 10) - 2 * content.spacing - 32
+            width: bar.width - content.x - buttons.width - (bar.docked ? 6 : 10) - 2 * content.spacing - (bar.docked ? 48 : 32)
             Text {
                 width: parent.width
                 text: bar.docked || !bar.now.artist ? bar.now.title || "" : bar.now.title + " · " + bar.now.artist
                 textFormat: Text.PlainText
                 color: Theme.label
-                font.pixelSize: bar.docked ? 13 : 12
+                font.pixelSize: bar.docked ? 14 : 12
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -82,7 +82,7 @@ Item {
                     anchors.centerIn: parent
                     text: parent.modelData.glyph
                     color: Theme.label
-                    font.pixelSize: bar.docked ? 14 : 12
+                    font.pixelSize: bar.docked ? 16 : 12
                 }
             }
         }
