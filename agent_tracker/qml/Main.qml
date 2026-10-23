@@ -198,6 +198,14 @@ Window {
                     onObjectRemoved: (index, object) => dockMenu.removeItem(object)
                 }
             }
+            MenuSeparator {
+                contentItem: Rectangle { implicitHeight: 1; color: Theme.hairline }
+                topPadding: 4; bottomPadding: 4; leftPadding: 8; rightPadding: 8
+            }
+            MacMenuItem {
+                text: "Quit"
+                onTriggered: Qt.quit()
+            }
         }
 
         ListView {
