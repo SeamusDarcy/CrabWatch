@@ -7,6 +7,7 @@ from agent_tracker.settings import DEFAULTS
 
 GROUP = "agent-tracker"
 FORCE = "2"
+CRITICAL_NOTIFICATION_LAYER = "7"  # KWin's layer above fullscreen windows
 CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"]
 DEFAULT_CORNER = DEFAULTS["pin_corner"]
 MARGIN = 8
@@ -41,7 +42,10 @@ def place(screens, primary, pin_screen, corner, size):
 
 
 def pinned_rule(x, y):
-    """Keys for a rule that holds the Tracker at (x, y), above other windows, out of taskbar and alt-tab."""
+    """Keys for a rule that holds the Tracker at (x, y), above other windows, out of taskbar and alt-tab.
+
+    "Keep above" alone leaves it under an active fullscreen window, so the rule also raises its layer.
+    """
     rule = {
         "Description": "Agent Tracker pin",
         "wmclass": GROUP,  # the app's desktopFileName, which is its Wayland app id
@@ -50,6 +54,8 @@ def pinned_rule(x, y):
         "types": "1",  # normal windows
         "position": f"{x},{y}",
         "positionrule": FORCE,
+        "layer": CRITICAL_NOTIFICATION_LAYER,
+        "layerrule": FORCE,
     }
     for flag in ("above", "skiptaskbar", "skipswitcher"):
         rule[flag] = "true"

@@ -47,6 +47,8 @@ def test_adding_the_rule_keeps_the_users_rules_and_appends_to_order(tmp_path):
     assert ours["position"] == "1900,0" and ours["positionrule"] == "2"
     for flag in ("above", "skiptaskbar", "skipswitcher"):
         assert ours[flag] == "true" and ours[flag + "rule"] == "2"
+    # Above fullscreen windows too, such as the deck dashboard.
+    assert ours["layer"] == "7" and ours["layerrule"] == "2"
 
 
 def test_rewriting_the_rule_moves_the_pin_without_duplicating_it(tmp_path):
