@@ -11,10 +11,10 @@ DEFAULTS = {
     "alert_interval": 8,  # seconds between repeats of an Alert
     "muted": False,
     "view": "full",  # Pinned mode's view: "full" or "compact"
-    "pin_screen": "DP-6",  # screen connector name; the primary screen when it is unplugged or empty
+    "pin_screen": "",  # screen connector name, e.g. DP-1; the primary screen when it is unplugged or empty
     "pin_corner": "top-left",
     "mode": "pinned",  # "pinned" or "dock"
-    "dock_screen": "DP-6",  # never the primary screen; another one when it is unplugged
+    "dock_screen": "",  # never the primary screen; another one when it is unplugged or empty
     "dock_size": "medium",  # "small", "medium" or "large"
     "media_bar": True,
 }

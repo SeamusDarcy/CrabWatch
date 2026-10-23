@@ -93,7 +93,7 @@ def test_a_file_without_order_keeps_its_groups_active(tmp_path):
     assert groups(rc)["General"]["Order"] == "deck-laptop,agent-tracker"
 
 
-# The user's real layout: two monitors side by side above the laptop screen.
+# Two monitors side by side above a laptop screen.
 SCREENS = [
     Screen("DP-5", 1920, 0, 1920, 1080),
     Screen("eDP-1", 0, 1080, 1920, 1200),
