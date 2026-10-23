@@ -1,6 +1,8 @@
 """UI shell: refreshes the Tracker model about once a second and shows it in QML."""
 
+import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -171,6 +173,15 @@ class Media(QObject):
             self.changed.emit()
 
 
+def kde_primary():
+    """KDE's primary screen, priority 1 in kscreen; None when kscreen-doctor cannot say."""
+    try:
+        out = subprocess.run(["kscreen-doctor", "-j"], capture_output=True, text=True, timeout=2).stdout
+        return next(o["name"] for o in json.loads(out)["outputs"] if o.get("enabled") and o.get("priority") == 1)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, StopIteration):
+        return None
+
+
 class WindowLayout(QObject):
     """The Tracker window's mode, view, Pin and Dock screen, and the KWin rule that keeps it there."""
 
@@ -188,6 +199,7 @@ class WindowLayout(QObject):
         self._written = None
         # Coalesce the bursts of size and screen signals into one rule write.
         self._timer = QTimer(self, singleShot=True, interval=100, timeout=self._apply)
+        self._kde_primary = kde_primary()
         for signal in (app.screenAdded, app.screenRemoved, app.primaryScreenChanged):
             signal.connect(self._screens_changed)
 
@@ -225,7 +237,8 @@ class WindowLayout(QObject):
         return [pin.Screen(s.name(), *s.geometry().getRect()) for s in self._app.screens()]
 
     def _primary(self):
-        return self._app.primaryScreen().name()
+        # Qt on Wayland takes the first screen KWin announces as primary, often the laptop's, so ask KDE.
+        return self._kde_primary or self._app.primaryScreen().name()
 
     def _dock_screen(self):
         return pin.dock_screen(self._screens(), self._primary(), self._settings["dock_screen"])
@@ -302,6 +315,7 @@ class WindowLayout(QObject):
         self._set_mode("dock")
 
     def _screens_changed(self, *_):
+        self._kde_primary = kde_primary()
         self.changed.emit()
         self._timer.start()
 
