@@ -37,7 +37,7 @@ def install(settings_path, apps_dir, python):
         "Name=Agent Tracker\n"
         "Comment=See every Claude Code agent at a glance\n"
         f"Exec={app}\n"
-        "Icon=utilities-system-monitor\n"
+        f"Icon={Path(__file__).parent / 'icon.svg'}\n"
         "Categories=Development;\n"
         "StartupWMClass=agent-tracker\n"
         "Actions=toggle-view;\n"

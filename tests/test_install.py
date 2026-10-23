@@ -1,6 +1,7 @@
 """Seam 2: install and uninstall against a temp settings file and launcher folder."""
 
 import json
+import re
 import shlex
 from pathlib import Path
 
@@ -84,6 +85,15 @@ def test_install_adds_app_menu_launcher(paths):
     assert launcher.name == "agent-tracker.desktop"
     assert "Name=Agent Tracker" in text
     assert f'Exec="{PYTHON}" -P -m agent_tracker.app' in text
+
+
+def test_launcher_shows_the_crab_icon(paths):
+    settings, apps = paths
+
+    install(settings, apps, PYTHON)
+
+    [icon] = re.findall(r"^Icon=(.*)$", (apps / "agent-tracker.desktop").read_text(), re.M)
+    assert icon.endswith("icon.svg") and Path(icon).is_file()
 
 
 def test_launcher_offers_a_toggle_view_action_for_a_global_shortcut(paths):
