@@ -9,7 +9,7 @@ QtObject {
     readonly property color secondaryLabel: "#828997"
     readonly property color tertiaryLabel: "#5c6370"
     readonly property color background: "#fa161925"  // Sweet background, nearly opaque
-    readonly property color dockBackground: "#bf1a1e21"  // the Plasma panel's: Sweet-mars #1a1e21 at 75%
+    readonly property color dockBackground: "#cc1a1e21"  // the Plasma panel's colour, Sweet-mars #1a1e21, at 80%
     readonly property color menuBackground: "#f5282c34"
     readonly property color hairline: "#26c3c7d1"
     readonly property color hover: "#14c3c7d1"
