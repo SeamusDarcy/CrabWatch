@@ -21,7 +21,7 @@ Window {
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
-    readonly property int pinnedHeight: empty ? 44 : compact ? 36
+    readonly property int pinnedHeight: empty ? 44 : compact ? (Theme.retro ? 42 : 36)
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
     // Dock mode: Card, Crab, text and Media bar sizes for each Dock size.
     readonly property var dockStyles: ({
@@ -140,7 +140,12 @@ Window {
                 }
             }
             MenuSeparator {
-                contentItem: Rectangle { implicitHeight: 1; color: Theme.hairline }
+                // Retro: a sunken 2px line, mid over light.
+                contentItem: Rectangle {
+                    implicitHeight: Theme.retro ? 2 : 1
+                    color: Theme.retro ? Theme.bevelLight : Theme.hairline
+                    Rectangle { visible: Theme.retro; width: parent.width; height: 1; color: Theme.bevelMid }
+                }
                 topPadding: 4; bottomPadding: 4; leftPadding: 8; rightPadding: 8
             }
             MacMenuItem {
@@ -215,7 +220,12 @@ Window {
                 }
             }
             MenuSeparator {
-                contentItem: Rectangle { implicitHeight: 1; color: Theme.hairline }
+                // Retro: a sunken 2px line, mid over light.
+                contentItem: Rectangle {
+                    implicitHeight: Theme.retro ? 2 : 1
+                    color: Theme.retro ? Theme.bevelLight : Theme.hairline
+                    Rectangle { visible: Theme.retro; width: parent.width; height: 1; color: Theme.bevelMid }
+                }
                 topPadding: 4; bottomPadding: 4; leftPadding: 8; rightPadding: 8
             }
             MacMenuItem {
@@ -308,6 +318,13 @@ Window {
                 }
                 }
             }
+        }
+
+        // Retro: the Compact view and the empty window are one raised box behind the Crabs.
+        Bevel {
+            anchors.fill: parent
+            visible: Theme.retro && !root.dockMode && (root.compact || root.empty)
+            radius: 6
         }
 
         // Compact view: Subagent Crabs sit smaller right after their Main agent's Crab.
