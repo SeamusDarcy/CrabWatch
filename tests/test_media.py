@@ -1,4 +1,4 @@
-from agent_tracker import media
+from crabwatch import media
 
 SPOTIFY = "org.mpris.MediaPlayer2.spotify"
 YOUTUBE = "org.mpris.MediaPlayer2.brave.instance1"

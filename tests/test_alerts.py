@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from agent_tracker import model, recorder
+from crabwatch import model, recorder
 
 FIXTURES = Path(__file__).parent / "fixtures" / "hooks"
 

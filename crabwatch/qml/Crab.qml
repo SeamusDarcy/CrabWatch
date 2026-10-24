@@ -7,7 +7,7 @@ Item {
 
     property string status: "Done"   // Working, Needs input, Done or Idle; Playing on the Media bar
     property bool celebrating: false  // a finished Subagent's one-off celebration
-    property string accessory: ""     // a name from agent_tracker/accessory.py
+    property string accessory: ""     // a name from crabwatch/accessory.py
     property int pixel: 2             // screen pixels per grid pixel
 
     implicitWidth: 16 * pixel

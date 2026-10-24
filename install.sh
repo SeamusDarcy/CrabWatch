@@ -4,5 +4,5 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 [ -x venv/bin/python ] || python3 -m venv venv
 venv/bin/pip install -q -e .
-"$PWD/venv/bin/python" -m agent_tracker.install
-echo "Agent Tracker installed. Start it from the app menu."
+"$PWD/venv/bin/python" -m crabwatch.install
+echo "Crabwatch installed. Start it from the app menu."

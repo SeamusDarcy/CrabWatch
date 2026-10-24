@@ -10,36 +10,36 @@ EVENTS = [
     "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification",
     "SubagentStart", "SubagentStop", "Stop", "SessionEnd",
 ]
-MARKER = "# agent-tracker"
-LAUNCHER = "agent-tracker.desktop"
+MARKER = "# crabwatch"
+LAUNCHER = "crabwatch.desktop"
 
 
 def install(settings_path, apps_dir, python):
     settings_path = Path(settings_path)
     settings = _load(settings_path)
     hooks = settings.setdefault("hooks", {})
-    # -P keeps the hook's cwd (any repo) off sys.path, so a local agent_tracker/ can't shadow ours.
-    command = f"{shlex.quote(python)} -P -m agent_tracker.recorder {MARKER}"
+    # -P keeps the hook's cwd (any repo) off sys.path, so a local crabwatch/ can't shadow ours.
+    command = f"{shlex.quote(python)} -P -m crabwatch.recorder {MARKER}"
     for event in EVENTS:
         groups = [g for g in hooks.get(event, []) if not _is_ours(g)]
         groups.append({"hooks": [{"type": "command", "command": command, "async": True}]})
         hooks[event] = groups
-    backup = settings_path.with_name(settings_path.name + ".agent-tracker-backup")
+    backup = settings_path.with_name(settings_path.name + ".crabwatch-backup")
     if settings_path.exists() and not backup.exists():
         shutil.copy2(settings_path, backup)
     _save(settings_path, settings)
 
-    app = f"{_desktop_quote(python)} -P -m agent_tracker.app"
+    app = f"{_desktop_quote(python)} -P -m crabwatch.app"
     # Plasma lets the user bind a global shortcut to a launcher action in System Settings > Shortcuts.
     launcher = (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Agent Tracker\n"
+        "Name=Crabwatch\n"
         "Comment=See every Claude Code agent at a glance\n"
         f"Exec={app}\n"
         f"Icon={Path(__file__).parent / 'icon.svg'}\n"
         "Categories=Development;\n"
-        "StartupWMClass=agent-tracker\n"
+        "StartupWMClass=crabwatch\n"
         "Actions=toggle-view;\n"
         "\n"
         "[Desktop Action toggle-view]\n"

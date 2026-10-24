@@ -6,11 +6,11 @@ import tempfile
 import threading
 from pathlib import Path
 
-from agent_tracker.model import ancestors
+from crabwatch.model import ancestors
 
 TIMEOUT_SECONDS = 2
 RAISE_SCRIPT = Path(__file__).parent / "raise_konsole.js"
-SCRIPT_NAME = "agent_tracker_raise_konsole"
+SCRIPT_NAME = "crabwatch_raise_konsole"
 
 
 def to_session(pid, zellij_session, zellij_pane):

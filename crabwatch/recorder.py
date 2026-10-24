@@ -6,8 +6,8 @@ import sys
 import time
 from pathlib import Path
 
-from agent_tracker import store
-from agent_tracker.model import DONE, NEEDS_INPUT, WORKING, activity, ancestors
+from crabwatch import store
+from crabwatch.model import DONE, NEEDS_INPUT, WORKING, activity, ancestors
 
 RECENT = 5  # Activities kept for Window mode's Cards
 WAITING_ON_USER = {

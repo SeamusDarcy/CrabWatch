@@ -1,4 +1,4 @@
-from agent_tracker import settings
+from crabwatch import settings
 
 
 def test_defaults_when_nothing_is_saved(tmp_path):

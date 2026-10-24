@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_tracker import recorder
-from agent_tracker import model
-from agent_tracker.model import snapshot
-from agent_tracker.store import load_all
+from crabwatch import recorder
+from crabwatch import model
+from crabwatch.model import snapshot
+from crabwatch.store import load_all
 
 FIXTURES = Path(__file__).parent / "fixtures" / "hooks"
 
@@ -254,9 +254,9 @@ def test_process_alive_check_tells_running_from_exited():
 
 
 def run_hook(state_dir, stdin):
-    env = {**os.environ, "AGENT_TRACKER_STATE_DIR": str(state_dir)}
+    env = {**os.environ, "CRABWATCH_STATE_DIR": str(state_dir)}
     return subprocess.run(
-        [sys.executable, "-P", "-m", "agent_tracker.recorder"],
+        [sys.executable, "-P", "-m", "crabwatch.recorder"],
         input=stdin, env=env, capture_output=True, text=True, timeout=10,
     )
 

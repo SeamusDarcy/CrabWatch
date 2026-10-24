@@ -15,7 +15,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from agent_tracker import jump, media, model, pin, settings, store
+from crabwatch import jump, media, model, pin, settings, store
 
 REFRESH_MS = 1000
 SOUNDS = Path(__file__).parent / "sounds"
@@ -345,7 +345,7 @@ def reload_kwin():
 def _server_path():
     """The single-instance socket, in the user's private runtime folder rather than shared /tmp."""
     runtime = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
-    return str(Path(runtime) / "agent-tracker.sock")
+    return str(Path(runtime) / "crabwatch.sock")
 
 
 def _forward_to_running(command):
@@ -364,13 +364,13 @@ def main():
     if _forward_to_running(command):
         return
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("Agent Tracker")
-    app.setDesktopFileName("agent-tracker")  # Wayland app id; KWin rules match on it
+    app.setApplicationName("Crabwatch")
+    app.setDesktopFileName("crabwatch")  # Wayland app id; KWin rules match on it
     app.setFont(QFont("JetBrainsMono Nerd Font"))  # the terminal's font
     QQuickStyle.setStyle("Basic")  # a style whose menus can be restyled
     tracker = Tracker(store.default_dir(), settings.default_path())
 
-    if override := os.environ.get("AGENT_TRACKER_KWINRULESRC"):
+    if override := os.environ.get("CRABWATCH_KWINRULESRC"):
         # A rules file KWin doesn't read, for trying the app out; reloading KWin would be pointless.
         rules_path, reload = Path(override), lambda: None
     else:

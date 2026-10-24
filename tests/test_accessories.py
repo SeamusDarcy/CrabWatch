@@ -2,9 +2,9 @@
 
 from datetime import datetime
 
-from agent_tracker import recorder
-from agent_tracker.model import snapshot
-from agent_tracker.store import load_all
+from crabwatch import recorder
+from crabwatch.model import snapshot
+from crabwatch.store import load_all
 from test_tracking import payload
 
 JUNE = datetime(2026, 6, 15, 12).timestamp()

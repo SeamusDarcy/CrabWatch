@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_tracker.install import install, uninstall
+from crabwatch.install import install, uninstall
 
 PYTHON = "/opt/tracker/venv/bin/python"
 FIXTURES = Path(__file__).parent / "fixtures" / "hooks"
@@ -38,7 +38,7 @@ def commands(settings, event):
 
 def tracker_hooks(settings, event):
     groups = json.loads(settings.read_text())["hooks"].get(event, [])
-    return [h for g in groups for h in g["hooks"] if "agent_tracker.recorder" in h["command"]]
+    return [h for g in groups for h in g["hooks"] if "crabwatch.recorder" in h["command"]]
 
 
 def test_install_adds_async_recorder_hooks_and_keeps_existing_ones(paths):
@@ -49,7 +49,7 @@ def test_install_adds_async_recorder_hooks_and_keeps_existing_ones(paths):
     for event in EVENTS:
         [hook] = tracker_hooks(settings, event)
         assert hook["async"] is True
-        assert shlex.split(hook["command"], comments=True) == [PYTHON, "-P", "-m", "agent_tracker.recorder"]
+        assert shlex.split(hook["command"], comments=True) == [PYTHON, "-P", "-m", "crabwatch.recorder"]
     assert "mine.sh" in commands(settings, "SessionStart")
     assert "fmt.sh" in commands(settings, "PostToolUse")
     assert json.loads(settings.read_text())["model"] == "opus"
@@ -82,9 +82,9 @@ def test_install_adds_app_menu_launcher(paths):
 
     [launcher] = apps.iterdir()
     text = launcher.read_text()
-    assert launcher.name == "agent-tracker.desktop"
-    assert "Name=Agent Tracker" in text
-    assert f'Exec="{PYTHON}" -P -m agent_tracker.app' in text
+    assert launcher.name == "crabwatch.desktop"
+    assert "Name=Crabwatch" in text
+    assert f'Exec="{PYTHON}" -P -m crabwatch.app' in text
 
 
 def test_launcher_shows_the_crab_icon(paths):
@@ -92,7 +92,7 @@ def test_launcher_shows_the_crab_icon(paths):
 
     install(settings, apps, PYTHON)
 
-    [icon] = re.findall(r"^Icon=(.*)$", (apps / "agent-tracker.desktop").read_text(), re.M)
+    [icon] = re.findall(r"^Icon=(.*)$", (apps / "crabwatch.desktop").read_text(), re.M)
     assert icon.endswith("icon.svg") and Path(icon).is_file()
 
 
@@ -101,11 +101,11 @@ def test_launcher_offers_a_toggle_view_action_for_a_global_shortcut(paths):
 
     install(settings, apps, PYTHON)
 
-    text = (apps / "agent-tracker.desktop").read_text()
+    text = (apps / "crabwatch.desktop").read_text()
     assert "Actions=toggle-view;" in text
     action = text.split("[Desktop Action toggle-view]\n", 1)[1]
     assert "Name=Toggle Compact/Full view" in action
-    assert f'Exec="{PYTHON}" -P -m agent_tracker.app --toggle-view' in action
+    assert f'Exec="{PYTHON}" -P -m crabwatch.app --toggle-view' in action
 
 
 def test_hook_and_launcher_quote_a_python_path_with_spaces(paths):
@@ -115,8 +115,8 @@ def test_hook_and_launcher_quote_a_python_path_with_spaces(paths):
     install(settings, apps, python)
 
     [hook] = tracker_hooks(settings, "Stop")
-    assert shlex.split(hook["command"], comments=True) == [python, "-P", "-m", "agent_tracker.recorder"]
-    assert f'Exec="{python}" -P -m agent_tracker.app' in (apps / "agent-tracker.desktop").read_text()
+    assert shlex.split(hook["command"], comments=True) == [python, "-P", "-m", "crabwatch.recorder"]
+    assert f'Exec="{python}" -P -m crabwatch.app' in (apps / "crabwatch.desktop").read_text()
 
 
 def test_second_install_changes_nothing(paths):

@@ -7,10 +7,10 @@ from pathlib import Path
 
 
 def default_dir():
-    if override := os.environ.get("AGENT_TRACKER_STATE_DIR"):
+    if override := os.environ.get("CRABWATCH_STATE_DIR"):
         return Path(override)
     cache = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
-    return Path(cache) / "agent-tracker"
+    return Path(cache) / "crabwatch"
 
 
 def _path(state_dir, session_id, agent_id=None):

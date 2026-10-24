@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-tracker"
+name = "crabwatch"
 version = "0.1.0"
 description = "A KDE Plasma window that shows every running Claude Code agent as an animated pixel-art crab"
 readme = "README.md"
@@ -17,10 +17,10 @@ dependencies = ["PySide6-Essentials", "PySide6-Addons"]  # Addons holds QtMultim
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["agent_tracker"]
+packages = ["crabwatch"]
 
 [tool.setuptools.package-data]
-agent_tracker = ["qml/*.qml", "qml/qmldir", "sounds/*.wav", "*.js", "icon.svg"]
+crabwatch = ["qml/*.qml", "qml/qmldir", "sounds/*.wav", "*.js", "icon.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

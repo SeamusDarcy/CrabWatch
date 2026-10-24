@@ -1,6 +1,6 @@
 """The KWin rule file merge, where the Pin puts the Tracker, and where the Dock goes."""
 
-from agent_tracker.pin import Screen, dock_geometry, dock_height, dock_screen, place, pinned_rule, write_rule
+from crabwatch.pin import Screen, dock_geometry, dock_height, dock_screen, place, pinned_rule, write_rule
 
 USER_RULES = """\
 [General]
@@ -39,11 +39,11 @@ def test_adding_the_rule_keeps_the_users_rules_and_appends_to_order(tmp_path):
     write_rule(rc, pinned_rule(1900, 0))
 
     g = groups(rc)
-    assert g["General"]["Order"] == "deck-laptop,agent-tracker"
+    assert g["General"]["Order"] == "deck-laptop,crabwatch"
     assert g["deck-laptop"]["wmclass"] == "konsole"
     assert g["deck-laptop"]["position"] == "0,1080"
-    ours = g["agent-tracker"]
-    assert ours["wmclass"] == "agent-tracker" and ours["wmclassmatch"] == "1"
+    ours = g["crabwatch"]
+    assert ours["wmclass"] == "crabwatch" and ours["wmclassmatch"] == "1"
     assert ours["position"] == "1900,0" and ours["positionrule"] == "2"
     for flag in ("above", "skiptaskbar", "skipswitcher"):
         assert ours[flag] == "true" and ours[flag + "rule"] == "2"
@@ -58,10 +58,10 @@ def test_rewriting_the_rule_moves_the_pin_without_duplicating_it(tmp_path):
     write_rule(rc, pinned_rule(1900, 0))
     write_rule(rc, pinned_rule(3700, 1000))
 
-    assert rc.read_text().count("[agent-tracker]") == 1
+    assert rc.read_text().count("[crabwatch]") == 1
     g = groups(rc)
-    assert g["General"]["Order"] == "deck-laptop,agent-tracker"
-    assert g["agent-tracker"]["position"] == "3700,1000"
+    assert g["General"]["Order"] == "deck-laptop,crabwatch"
+    assert g["crabwatch"]["position"] == "3700,1000"
 
 
 def test_removing_the_rule_restores_the_users_file(tmp_path):
@@ -80,8 +80,8 @@ def test_a_missing_file_gets_just_our_rule(tmp_path):
     write_rule(rc, pinned_rule(10, 20))
 
     g = groups(rc)
-    assert g["General"] == {"Order": "agent-tracker"}
-    assert g["agent-tracker"]["position"] == "10,20"
+    assert g["General"] == {"Order": "crabwatch"}
+    assert g["crabwatch"]["position"] == "10,20"
 
 
 def test_a_file_without_order_keeps_its_groups_active(tmp_path):
@@ -90,7 +90,7 @@ def test_a_file_without_order_keeps_its_groups_active(tmp_path):
 
     write_rule(rc, pinned_rule(10, 20))
 
-    assert groups(rc)["General"]["Order"] == "deck-laptop,agent-tracker"
+    assert groups(rc)["General"]["Order"] == "deck-laptop,crabwatch"
 
 
 # Two monitors side by side above a laptop screen.

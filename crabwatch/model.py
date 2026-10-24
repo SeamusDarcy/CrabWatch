@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path, PurePath
 
-from agent_tracker import accessory, settings as settings_module, store
+from crabwatch import accessory, settings as settings_module, store
 
 TEST_COMMAND = re.compile(
     r"\b(pytest|jest|vitest|unittest)\b"

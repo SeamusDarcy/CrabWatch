@@ -38,7 +38,7 @@ Window {
     visible: false  // shown from Python once the KWin rule is written
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: "Agent Tracker"
+    title: "Crabwatch"
 
     // Rows are updated in place by key, so delegates (and their Crab animations) survive refreshes.
     ListModel { id: rows }

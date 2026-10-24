@@ -1,6 +1,6 @@
-<img src="agent_tracker/icon.svg" width="96" alt="">
+<img src="crabwatch/icon.svg" width="96" alt="">
 
-# Agent Tracker
+# Crabwatch
 
 A small KDE Plasma window that shows every Claude Code agent running on your machine, each as an animated pixel-art crab. You can see at a glance which agents are working, which are waiting on you, and which have finished.
 
@@ -35,15 +35,15 @@ Optional:
 ## Install
 
 ```sh
-git clone https://github.com/SeamusDarcy/AgentTracker.git
-cd AgentTracker
+git clone https://github.com/SeamusDarcy/crabwatch.git
+cd crabwatch
 ./install.sh
 ```
 
 `install.sh` creates a virtualenv in `venv/`, installs PySide6 into it, and then:
 
-- adds async hooks to `~/.claude/settings.json` that record each agent's activity (a backup of the original is saved next to it as `settings.json.agent-tracker-backup`);
-- adds an "Agent Tracker" launcher to your app menu.
+- adds async hooks to `~/.claude/settings.json` that record each agent's activity (a backup of the original is saved next to it as `settings.json.crabwatch-backup`);
+- adds a "Crabwatch" launcher to your app menu.
 
 Start it from the app menu. Sessions started before installing aren't tracked until their next event.
 
@@ -55,12 +55,12 @@ The launcher also has a "Toggle Compact/Full view" action, which you can bind to
 ./uninstall.sh
 ```
 
-This removes only the Tracker's hooks from `~/.claude/settings.json`, keeping any changes you made since, and removes the launcher.
+This removes only Crabwatch's hooks from `~/.claude/settings.json`, keeping any changes you made since, and removes the launcher.
 
 ## Where it keeps things
 
-- Settings: `~/.config/agent-tracker/settings.json`
-- Agent state written by the hooks: `~/.cache/agent-tracker/` (override with `AGENT_TRACKER_STATE_DIR`)
+- Settings: `~/.config/crabwatch/settings.json`
+- Agent state written by the hooks: `~/.cache/crabwatch/` (override with `CRABWATCH_STATE_DIR`)
 
 ## Development
 

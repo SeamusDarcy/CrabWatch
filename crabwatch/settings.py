@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from agent_tracker import store
+from crabwatch import store
 
 DEFAULTS = {
     "idle_delay": 300,  # seconds a Main agent stays Done before it becomes Idle
@@ -22,7 +22,7 @@ DEFAULTS = {
 
 def default_path():
     config = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(config) / "agent-tracker" / "settings.json"
+    return Path(config) / "crabwatch" / "settings.json"
 
 
 def load(path):

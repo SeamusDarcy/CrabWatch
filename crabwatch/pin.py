@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import NamedTuple
 
-from agent_tracker.settings import DEFAULTS
+from crabwatch.settings import DEFAULTS
 
-GROUP = "agent-tracker"
+GROUP = "crabwatch"
 FORCE = "2"
 CRITICAL_NOTIFICATION_LAYER = "7"  # KWin's layer above fullscreen windows
 CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"]
@@ -47,7 +47,7 @@ def pinned_rule(x, y):
     "Keep above" alone leaves it under an active fullscreen window, so the rule also raises its layer.
     """
     rule = {
-        "Description": "Agent Tracker pin",
+        "Description": "Crabwatch pin",
         "wmclass": GROUP,  # the app's desktopFileName, which is its Wayland app id
         "wmclassmatch": "1",  # exact
         "wmclasscomplete": "false",
