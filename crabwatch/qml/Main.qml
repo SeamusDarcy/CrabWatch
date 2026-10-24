@@ -16,12 +16,14 @@ Window {
     // The Media bar shows in the Full view and Dock mode while a Player qualifies.
     readonly property bool mediaShown: !!media.now.player && (dockMode || !compact)
     readonly property bool empty: rows.count === 0 && !mediaShown
+    // Retro's Full view is its own window, RetroWindow.qml.
+    readonly property bool retroFull: Theme.retro && !dockMode && !compact && !empty
 
     Binding { target: Theme; property: "name"; value: root.windowLayout.theme }
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
-    readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
-    readonly property int pinnedHeight: empty ? 44 : compact ? 36
+    readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : retroFull ? retroWindow.implicitWidth : 280
+    readonly property int pinnedHeight: empty ? 44 : compact ? 36 : retroFull ? retroWindow.implicitHeight
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
     // Dock mode: Card, Crab, text and Media bar sizes for each Dock size.
     readonly property var dockStyles: ({
@@ -97,12 +99,16 @@ Window {
                     menu.popup()
                 } else if (root.mediaButtonAt(mouse)) {
                     root.mediaButtonAt(mouse).press()
+                } else if (root.titleButtonAt(mouse)) {
+                    root.titleButtonAt(mouse).press()
                 } else if (root.dockMode) {
                     const card = root.cardAt(mouse)
                     if (card)
                         root.tracker.jumpTo(card.key)
                 } else {
-                    const i = root.compact ? -1 : list.indexAt(mouse.x - list.x, mouse.y - list.y + list.contentY)
+                    const view = root.retroFull ? retroWindow.list : list
+                    const p = view.mapFromItem(null, mouse.x, mouse.y)
+                    const i = root.compact ? -1 : view.indexAt(p.x, p.y + view.contentY)
                     if (i >= 0)
                         root.tracker.jumpTo(rows.get(i).key)
                     else
@@ -231,7 +237,7 @@ Window {
             // Clear of the rounded corners, so the Row highlight stays inside them.
             anchors.topMargin: Theme.radius / 2
             anchors.bottomMargin: root.mediaShown ? mediaBar.height + 1 : Theme.radius / 2
-            visible: !root.dockMode && !root.compact
+            visible: !root.dockMode && !root.compact && !root.retroFull
             interactive: count > root.maxRows
             clip: true
             model: rows
@@ -515,10 +521,23 @@ Window {
             y: root.dockMode ? (parent.height - height) / 2 : parent.height - height - 1  // inside the panel's border
             x: root.dockMode ? parent.width - width - 4 : 1
             width: root.dockMode ? dock.mediaWidth : parent.width - 2
-            visible: root.mediaShown
+            visible: root.mediaShown && !root.retroFull
             media: root.media
             docked: root.dockMode
             dockStyle: root.dockStyle
+        }
+
+        RetroWindow {
+            id: retroWindow
+            anchors.fill: parent
+            visible: root.retroFull
+            rows: rows
+            tracker: root.tracker
+            windowLayout: root.windowLayout
+            media: root.media
+            sessionCount: root.sessionCount
+            mediaShown: root.mediaShown
+            maxRows: root.maxRows
         }
 
         Crab {
@@ -533,8 +552,17 @@ Window {
     function mediaButtonAt(mouse) {
         if (!mediaShown)
             return null
-        const p = mediaBar.mapFromItem(null, mouse.x, mouse.y)
-        return mediaBar.buttonAt(p.x, p.y)
+        const bar = retroFull ? retroWindow.mediaField : mediaBar
+        const p = bar.mapFromItem(null, mouse.x, mouse.y)
+        return bar.buttonAt(p.x, p.y)
+    }
+
+    // Retro's title bar button under the pointer, or null.
+    function titleButtonAt(mouse) {
+        if (!retroFull)
+            return null
+        const p = retroWindow.mapFromItem(null, mouse.x, mouse.y)
+        return retroWindow.titleButtonAt(p.x, p.y)
     }
 
     // The Card under the pointer in Dock mode, or null on the background.
