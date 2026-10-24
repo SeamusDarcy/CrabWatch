@@ -1,10 +1,15 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-tracker"
 version = "0.1.0"
+description = "A KDE Plasma window that shows every running Claude Code agent as an animated pixel-art crab"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "SeamusDarcy" }]
 requires-python = ">=3.12"
 dependencies = ["PySide6-Essentials", "PySide6-Addons"]  # Addons holds QtMultimedia, for the Alert sounds
 
