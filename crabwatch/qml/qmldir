@@ -4,3 +4,6 @@ FadeOut 1.0 FadeOut.qml
 MacMenu 1.0 MacMenu.qml
 MacMenuItem 1.0 MacMenuItem.qml
 MediaBar 1.0 MediaBar.qml
+Bevel 1.0 Bevel.qml
+PixelGlyph 1.0 PixelGlyph.qml
+StatusChip 1.0 StatusChip.qml

@@ -20,7 +20,7 @@ dev = ["pytest"]
 packages = ["crabwatch"]
 
 [tool.setuptools.package-data]
-crabwatch = ["qml/*.qml", "qml/qmldir", "sounds/*.wav", "*.js", "icon.svg"]
+crabwatch = ["qml/*.qml", "qml/qmldir", "sounds/*.wav", "*.js", "icon.svg", "fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

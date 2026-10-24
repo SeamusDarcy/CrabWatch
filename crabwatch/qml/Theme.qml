@@ -40,7 +40,8 @@ QtObject {
     readonly property color alertFace: pick("#c9cfd8", "#2b2f3e")  // a Taskbar button that needs input
     readonly property color progressSegment: pick("#41597d", "#747dad")  // the Media bar's volume
     readonly property color menuHighlight: pick("#41597d", "#454d6d")
-    readonly property string fontFamily: Qt.application.font.family  // W95FA comes with the building blocks
+    readonly property string fontFamily: w95fa.name
+    readonly property FontLoader w95fa: FontLoader { source: "../fonts/W95F.otf" }
 
     function pick(retroValue, retroDarkValue) {
         return name === "retro-dark" ? retroDarkValue : retroValue
