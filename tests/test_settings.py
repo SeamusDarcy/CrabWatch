@@ -6,7 +6,7 @@ def test_defaults_when_nothing_is_saved(tmp_path):
         "idle_delay": 300, "alert_interval": 8, "muted": False,
         "view": "full", "pin_screen": "", "pin_corner": "top-left",
         "mode": "pinned", "dock_screen": "", "dock_size": "medium",
-        "media_bar": True,
+        "media_bar": True, "theme": "dark",
     }
 
 
@@ -29,3 +29,15 @@ def test_a_saved_window_mode_loads_as_dock_mode(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text('{"mode": "window"}')
     assert settings.load(path)["mode"] == "dock"
+
+
+def test_a_saved_theme_comes_back(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save(path, {**settings.load(path), "theme": "retro-dark"})
+    assert settings.load(path)["theme"] == "retro-dark"
+
+
+def test_an_unknown_theme_loads_as_dark(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text('{"theme": "neon"}')
+    assert settings.load(path)["theme"] == "dark"

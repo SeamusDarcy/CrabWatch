@@ -17,6 +17,8 @@ Window {
     readonly property bool mediaShown: !!media.now.player && (dockMode || !compact)
     readonly property bool empty: rows.count === 0 && !mediaShown
 
+    Binding { target: Theme; property: "name"; value: root.windowLayout.theme }
+
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : 280
     readonly property int pinnedHeight: empty ? 44 : compact ? 36
@@ -122,6 +124,20 @@ Window {
                 checkable: true
                 checked: root.media.enabled
                 onToggled: root.media.enabled = checked
+            }
+            MacMenu {
+                title: "Theme"
+
+                Repeater {
+                    model: [{ name: "dark", label: "Dark" }, { name: "retro", label: "Retro" }, { name: "retro-dark", label: "Retro Dark" }]
+                    MacMenuItem {
+                        required property var modelData
+                        text: modelData.label
+                        checkable: true
+                        checked: root.windowLayout.theme === modelData.name
+                        onTriggered: root.windowLayout.setTheme(modelData.name)
+                    }
+                }
             }
             MenuSeparator {
                 contentItem: Rectangle { implicitHeight: 1; color: Theme.hairline }

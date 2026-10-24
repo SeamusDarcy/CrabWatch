@@ -17,6 +17,7 @@ DEFAULTS = {
     "dock_screen": "",  # never the primary screen; another one when it is unplugged or empty
     "dock_size": "medium",  # "small", "medium" or "large"
     "media_bar": True,
+    "theme": "dark",  # "dark", "retro" or "retro-dark"
 }
 
 
@@ -33,6 +34,8 @@ def load(path):
     loaded = {**DEFAULTS, **(saved if isinstance(saved, dict) else {})}
     if loaded["mode"] == "window":  # Window mode was replaced by Dock mode
         loaded["mode"] = "dock"
+    if loaded["theme"] not in ("dark", "retro", "retro-dark"):
+        loaded["theme"] = "dark"
     return loaded
 
 

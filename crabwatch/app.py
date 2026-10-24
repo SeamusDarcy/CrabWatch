@@ -308,6 +308,17 @@ class WindowLayout(QObject):
         self.changed.emit()
         self._apply()
 
+    @Property(str, notify=changed)
+    def theme(self):
+        return self._settings["theme"]
+
+    @Slot(str)
+    def setTheme(self, name):
+        self._settings["theme"] = name
+        self._save_settings()
+        self.changed.emit()
+        self._apply()
+
     @Slot(str)
     def dockTo(self, screen):
         """Choosing a Dock screen also switches to Dock mode."""
