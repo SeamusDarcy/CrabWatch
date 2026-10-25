@@ -12,6 +12,7 @@ Window {
     readonly property int maxRows: 8
     readonly property bool compact: windowLayout.compact
     readonly property bool dockMode: windowLayout.dockMode
+    readonly property bool taskbar: Theme.retro && dockMode  // Retro draws the Dock as a Taskbar
 
     // The Media bar shows in the Full view and Dock mode while a Player qualifies.
     readonly property bool mediaShown: !!media.now.player && (dockMode || !compact)
@@ -86,9 +87,11 @@ Window {
         // Right click opens the menu. A left click on a Media bar button runs it, in either mode.
         // Pinned mode: left click on a Row in the Full view acknowledges its Alert and jumps to its Session;
         // anywhere else it switches between the Compact view and the Full view.
-        // Dock mode: left click on a Card acknowledges its Alert and jumps to its Session.
+        // Dock mode: left click on a Card or task button acknowledges its Alert and jumps to its Session;
+        // on the Taskbar's Start button it opens the menu.
         // Above the views (z) so a scrolling view can't swallow clicks; wheel events still pass through.
         MouseArea {
+            id: clickArea
             anchors.fill: parent
             z: 1
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -97,6 +100,9 @@ Window {
                     menu.popup()
                 } else if (root.mediaButtonAt(mouse)) {
                     root.mediaButtonAt(mouse).press()
+                } else if (root.startButtonAt(mouse)) {
+                    const p = retroTaskbar.start.mapToItem(menu.parent, 0, 0)
+                    menu.popup(p.x, p.y - menu.implicitHeight)  // upward, like the Start menu
                 } else if (root.dockMode) {
                     const card = root.cardAt(mouse)
                     if (card)
@@ -354,7 +360,7 @@ Window {
         Item {
             id: dock
             anchors.fill: parent
-            visible: root.dockMode
+            visible: root.dockMode && !root.taskbar
 
             readonly property var style: root.dockStyle
             readonly property int mediaWidth: style.media
@@ -515,10 +521,20 @@ Window {
             y: root.dockMode ? (parent.height - height) / 2 : parent.height - height - 1  // inside the panel's border
             x: root.dockMode ? parent.width - width - 4 : 1
             width: root.dockMode ? dock.mediaWidth : parent.width - 2
-            visible: root.mediaShown
+            visible: root.mediaShown && !root.taskbar
             media: root.media
             docked: root.dockMode
             dockStyle: root.dockStyle
+        }
+
+        RetroTaskbar {
+            id: retroTaskbar
+            anchors.fill: parent
+            visible: root.taskbar
+            rows: rows
+            media: root.media
+            mediaShown: root.mediaShown
+            style: root.dockStyle
         }
 
         Crab {
@@ -533,13 +549,21 @@ Window {
     function mediaButtonAt(mouse) {
         if (!mediaShown)
             return null
-        const p = mediaBar.mapFromItem(null, mouse.x, mouse.y)
-        return mediaBar.buttonAt(p.x, p.y)
+        const bar = taskbar ? retroTaskbar.tray : mediaBar
+        const p = bar.mapFromItem(clickArea, mouse.x, mouse.y)
+        return bar.buttonAt(p.x, p.y)
     }
 
-    // The Card under the pointer in Dock mode, or null on the background.
+    // Whether the pointer is on the Taskbar's Start button.
+    function startButtonAt(mouse) {
+        const p = retroTaskbar.start.mapFromItem(clickArea, mouse.x, mouse.y)
+        return taskbar && retroTaskbar.start.contains(p)
+    }
+
+    // The Card (or Taskbar task button) under the pointer in Dock mode, or null on the background.
     function cardAt(mouse) {
-        const p = dockCards.mapFromItem(null, mouse.x, mouse.y)
-        return dockCards.childAt(p.x, p.y)
+        const cards = taskbar ? retroTaskbar.buttons : dockCards
+        const p = cards.mapFromItem(clickArea, mouse.x, mouse.y)
+        return cards.childAt(p.x, p.y)
     }
 }

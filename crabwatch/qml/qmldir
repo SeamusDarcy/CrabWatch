@@ -7,3 +7,5 @@ MediaBar 1.0 MediaBar.qml
 Bevel 1.0 Bevel.qml
 PixelGlyph 1.0 PixelGlyph.qml
 StatusChip 1.0 StatusChip.qml
+RetroMediaTray 1.0 RetroMediaTray.qml
+RetroTaskbar 1.0 RetroTaskbar.qml
