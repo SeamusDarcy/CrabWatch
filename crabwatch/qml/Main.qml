@@ -26,6 +26,15 @@ Window {
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : retroFull ? retroWindow.implicitWidth : 280
     readonly property int pinnedHeight: empty ? 44 : compact ? (Theme.retro ? 42 : 36) : retroFull ? retroWindow.implicitHeight
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
+    // Pinned mode keeps one window size, enough for the Full view at its tallest, and draws the panel in the
+    // Pin's corner of it. Switching views or Agents coming and going then never resizes the window, which KWin
+    // would place a moment later and so make the panel jump. Clicks outside the panel pass through (the mask).
+    readonly property int pinnedBoxWidth: Math.max(Theme.retro ? retroWindow.implicitWidth : 280, pinnedWidth)
+    readonly property int pinnedBoxHeight: Math.max(Theme.retro ? retroWindow.maxHeight
+        : maxRows * rowHeight + 31 + Theme.radius / 2, pinnedHeight)
+    onPinnedWidthChanged: windowLayout.setPinnedSize(pinnedWidth, pinnedHeight)
+    onPinnedHeightChanged: windowLayout.setPinnedSize(pinnedWidth, pinnedHeight)
+
     // Dock mode: Card, Crab, text and Media bar sizes for each Dock size, and the Taskbar's task button widths and lines.
     readonly property var dockStyles: ({
         small:  { card: 40, subCard: 30, crab: 2, subCrab: 1, title: 12, text: 11, radius: 10,
@@ -41,8 +50,8 @@ Window {
     readonly property var dockStyle: dockStyles[windowLayout.dockSize] || dockStyles.medium
 
     // Dock mode: the Dock's width is set by its screen; the window adds headroom for a Card to bounce into.
-    width: dockMode ? windowLayout.dockWidth : pinnedWidth
-    height: dockMode ? windowLayout.dockWindowHeight : pinnedHeight
+    width: dockMode ? windowLayout.dockWidth : pinnedBoxWidth
+    height: dockMode ? windowLayout.dockWindowHeight : pinnedBoxHeight
     visible: false  // shown from Python once the KWin rule is written
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -71,7 +80,10 @@ Window {
         sessionCount = fresh.filter(r => !r.subagent).length
     }
 
-    Component.onCompleted: syncRows()
+    Component.onCompleted: {
+        syncRows()
+        windowLayout.setPinnedSize(pinnedWidth, pinnedHeight)
+    }
     Connections {
         target: root.tracker
         function onRowsChanged() { root.syncRows() }
@@ -80,10 +92,10 @@ Window {
     // A dark translucent panel with a hairline edge and rounded corners. The Compact view is a pill.
     // The Dock sits at the bottom of its window, below the headroom.
     Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: root.dockMode ? root.windowLayout.dockHeight : parent.height
+        x: !root.dockMode && root.windowLayout.corner.endsWith("right") ? parent.width - width : 0
+        y: root.dockMode || root.windowLayout.corner.startsWith("bottom") ? parent.height - height : 0
+        width: root.dockMode ? parent.width : root.pinnedWidth
+        height: root.dockMode ? root.windowLayout.dockHeight : root.pinnedHeight
         radius: root.dockMode ? 20 : root.compact ? height / 2 : Theme.radius
         border.color: Theme.hairline
         border.width: 1

@@ -10,6 +10,8 @@ Bevel {
     readonly property bool hasVolume: now.volume !== undefined && now.volume >= 0
     sunken: true
     height: info.height + 14
+    // The height with a title, an artist and the volume bar, whatever the Player gives now.
+    readonly property int fullHeight: 2 * title.height + volumeBar.height + 2 * info.spacing + 14
 
     WheelHandler {
         enabled: field.hasVolume
@@ -33,6 +35,7 @@ Bevel {
         spacing: 1
 
         RetroText {
+            id: title
             width: parent.width
             text: field.now.title || ""
         }

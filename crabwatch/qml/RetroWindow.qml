@@ -21,6 +21,9 @@ Bevel {
 
     implicitWidth: 380
     implicitHeight: content.y + content.height + 2
+    // The tallest the Full view gets: every Row shown and the Media field. Main.qml sizes the window to it.
+    readonly property int maxHeight: content.y + maxRows * (rowHeight + rowGap) - rowGap + mediaField.fullHeight
+        + 24 + 3 * content.spacing + content.bottomPadding + 2
     radius: 6
 
     // Title bar: inside the 2px frame, its top corners following the frame's.

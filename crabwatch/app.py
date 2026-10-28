@@ -200,6 +200,7 @@ class WindowLayout(QObject):
         # Coalesce the bursts of size and screen signals into one rule write.
         self._timer = QTimer(self, singleShot=True, interval=100, timeout=self._apply)
         self._kde_primary = kde_primary()
+        self._pinned_size = (0, 0)
         for signal in (app.screenAdded, app.screenRemoved, app.primaryScreenChanged):
             signal.connect(self._screens_changed)
 
@@ -319,6 +320,19 @@ class WindowLayout(QObject):
         self.changed.emit()
         self._apply()
 
+    @Slot(int, int)
+    def setPinnedSize(self, width, height):
+        """The pinned panel's size, inside the larger window; clicks outside it pass through."""
+        self._pinned_size = (width, height)
+        if self._window is not None and not self.dockMode:
+            self._window.setMask(self._pinned_mask())
+
+    def _pinned_mask(self):
+        w, h = self._pinned_size
+        x = self._window.width() - w if self.corner.endswith("right") else 0
+        y = self._window.height() - h if self.corner.startswith("bottom") else 0
+        return QRegion(x, y, w, h)
+
     @Slot(str)
     def dockTo(self, screen):
         """Choosing a Dock screen also switches to Dock mode."""
@@ -338,7 +352,7 @@ class WindowLayout(QObject):
             # Clicks pass through the headroom above the Dock to the window below.
             self._window.setMask(QRegion(0, pin.DOCK_HEADROOM, w, h - pin.DOCK_HEADROOM))
         else:
-            self._window.setMask(QRegion())
+            self._window.setMask(self._pinned_mask())
             size = (self._window.width(), self._window.height())
             x, y = pin.place(self._screens(), self._primary(), self._settings["pin_screen"], self.corner, size)
         rule = pin.pinned_rule(x, y)
