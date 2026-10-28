@@ -105,14 +105,9 @@ In the Retro themes the dock becomes a Windows 98 style **Taskbar**: a Start but
 
 ## How it works
 
-```mermaid
-flowchart LR
-    CC["Claude Code sessions"] -- "hook events (async)" --> R["crabwatch.recorder"]
-    R -- "one JSON file per agent" --> S[("~/.cache/crabwatch/")]
-    S -- "read once a second" --> A["Crabwatch (PySide6 + QML)"]
-    A -- "window rule" --> K["KWin"]
-    A -- "MPRIS via busctl" --> P["Media players"]
-```
+<p align="center">
+  <img src="docs/screenshots/how-it-works.svg" alt="How it works: Claude Code sessions send hook events to crabwatch.recorder, which writes one JSON file per agent to ~/.cache/crabwatch/. The Crabwatch app reads them once a second, places its window through a KWin rule and controls media players over MPRIS.">
+</p>
 
 1. `install.sh` registers an async command hook in `~/.claude/settings.json` for nine Claude Code events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `SubagentStart`, `SubagentStop`, `Stop` and `SessionEnd`.
 2. On each event the recorder updates a small JSON state file for that agent: its status, activity, project folder, and the process and zellij pane it runs in. Files are written atomically, and the recorder swallows every error so a hook can never break Claude Code.
