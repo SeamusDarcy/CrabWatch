@@ -6,7 +6,7 @@ Text {
     textFormat: Text.PlainText
     elide: Text.ElideRight
     font.family: Theme.fontFamily
-    font.pixelSize: 16
+    font.pixelSize: Theme.fontSize
     renderType: Text.NativeRendering
     antialiasing: false
 }

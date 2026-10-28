@@ -313,6 +313,16 @@ class WindowLayout(QObject):
     def theme(self):
         return self._settings["theme"]
 
+    @Property(str, notify=changed)
+    def retroFont(self):
+        """A font file of the user's own for the Retro themes, as a URL; empty for W95FA."""
+        font = self._settings["retro_font"]
+        return QUrl.fromLocalFile(str(Path(font).expanduser())).toString() if font else ""
+
+    @Property(int, notify=changed)
+    def retroFontSize(self):
+        return self._settings["retro_font_size"]
+
     @Slot(str)
     def setTheme(self, name):
         self._settings["theme"] = name

@@ -31,7 +31,7 @@ Rectangle {
             text: chip.status
             color: chip.textColor
             font.family: Theme.fontFamily
-            font.pixelSize: 16
+            font.pixelSize: Theme.fontSize
             renderType: Text.NativeRendering  // with antialiasing off, W95FA draws as hard pixels
             antialiasing: false
         }

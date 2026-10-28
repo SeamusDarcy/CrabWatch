@@ -42,7 +42,7 @@ Bevel {
                 textFormat: Text.PlainText
                 color: modelData.color
                 font.family: Theme.fontFamily
-                font.pixelSize: 16
+                font.pixelSize: Theme.fontSize
                 renderType: Text.NativeRendering
                 antialiasing: false
                 elide: Text.ElideRight

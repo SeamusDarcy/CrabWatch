@@ -57,7 +57,7 @@ Bevel {
                 text: "Crabwatch"
                 color: Theme.text
                 font.family: Theme.fontFamily
-                font.pixelSize: 16
+                font.pixelSize: Theme.fontSize
                 renderType: Text.NativeRendering
                 antialiasing: false
             }
@@ -119,7 +119,7 @@ Bevel {
                         textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.fontFamily
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.fontSize
                         renderType: Text.NativeRendering
                         antialiasing: false
                         elide: Text.ElideRight
@@ -136,7 +136,7 @@ Bevel {
                             textFormat: Text.PlainText
                             color: Theme.secondaryText
                             font.family: Theme.fontFamily
-                            font.pixelSize: 16
+                            font.pixelSize: Theme.fontSize
                             renderType: Text.NativeRendering
                             antialiasing: false
                             elide: Text.ElideRight

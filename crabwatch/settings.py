@@ -18,6 +18,8 @@ DEFAULTS = {
     "dock_size": "medium",  # "small", "medium" or "large"
     "media_bar": True,
     "theme": "dark",  # "dark", "retro" or "retro-dark"
+    "retro_font": "",  # a font file to use in place of W95FA in the Retro themes; set by hand
+    "retro_font_size": 16,  # pixel size of the Retro font
 }
 
 

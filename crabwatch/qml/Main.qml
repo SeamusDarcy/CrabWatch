@@ -21,6 +21,8 @@ Window {
     readonly property bool retroFull: Theme.retro && !dockMode && !compact && !empty
 
     Binding { target: Theme; property: "name"; value: root.windowLayout.theme }
+    Binding { target: Theme; property: "fontSource"; value: root.windowLayout.retroFont }
+    Binding { target: Theme; property: "fontSize"; value: root.windowLayout.retroFontSize }
 
     // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : retroFull ? retroWindow.implicitWidth : 280

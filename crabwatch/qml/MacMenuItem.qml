@@ -61,7 +61,7 @@ MenuItem {
         text: item.text
         color: item.textColor
         font.family: Theme.retro ? Theme.fontFamily : Qt.application.font.family
-        font.pixelSize: Theme.retro ? 16 : 13
+        font.pixelSize: Theme.retro ? Theme.fontSize : 13
         renderType: Theme.retro ? Text.NativeRendering : Text.QtRendering  // with antialiasing off, W95FA draws as hard pixels
         antialiasing: !Theme.retro
         verticalAlignment: Text.AlignVCenter
