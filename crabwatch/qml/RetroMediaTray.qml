@@ -6,11 +6,11 @@ import QtQuick
 Bevel {
     id: tray
     required property QtObject media
-    property var style: ({ mediaCrab: 4 })  // a Dock size style from Main.qml's dockStyles
+    property var style: ({ mediaCrab: 4, lines: 2 })  // a Dock size style from Main.qml's dockStyles
+    readonly property bool oneLine: style.lines === 1  // Small: the title only, no artist or volume
     readonly property var now: media.now
     readonly property bool hasVolume: now.volume !== undefined && now.volume >= 0
     sunken: true
-    clip: true  // the smaller Dock sizes are shorter than the tray's content
 
     WheelHandler {
         enabled: tray.hasVolume
@@ -33,7 +33,7 @@ Bevel {
         spacing: 1
 
         Repeater {
-            model: [{ text: tray.now.title || "", color: Theme.text }, { text: tray.now.artist || "", color: Theme.secondaryText }]
+            model: [{ text: tray.now.title || "", color: Theme.text }, { text: tray.oneLine ? "" : tray.now.artist || "", color: Theme.secondaryText }]
             Text {
                 required property var modelData
                 width: parent.width
@@ -50,10 +50,10 @@ Bevel {
         }
 
         // The volume: 5px steel segments 2px apart, inside a sunken bar.
-        Item { width: 1; height: 1 }
+        Item { width: 1; height: 1; visible: volume.visible }
         Bevel {
             id: volume
-            visible: tray.hasVolume
+            visible: tray.hasVolume && !tray.oneLine
             width: parent.width
             height: 9
             sunken: true

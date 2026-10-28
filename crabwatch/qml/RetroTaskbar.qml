@@ -16,9 +16,10 @@ Bevel {
 
     readonly property int inset: 6  // the bar's 2px bevel plus 4px padding, as in the mockup
     readonly property int innerHeight: height - 2 * inset
-    // Task button widths from the mockup, narrowed alike when they don't all fit.
-    readonly property int mainWidth: 210
-    readonly property int subWidth: 150
+    // Task button widths, wide enough for a typical Activity, narrowed alike when they don't all fit.
+    readonly property int mainWidth: style.task
+    readonly property int subWidth: style.subTask
+    readonly property bool oneLine: style.lines === 1  // Small: crab, name and status glyph only
     readonly property int subs: buttonCount(true)
     readonly property int natural: (rows.count - subs) * mainWidth + subs * subWidth + Math.max(0, rows.count - 1) * buttons.spacing
     readonly property int available: (mediaShown ? tray.x : width - inset) - buttons.x - 6
@@ -108,7 +109,7 @@ Bevel {
                 }
                 Column {
                     x: crab.x + crab.width + 9
-                    width: button.width - x - 10
+                    width: (bar.oneLine ? glyph.x - 8 : button.width - 10) - x
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
 
@@ -124,6 +125,7 @@ Bevel {
                         elide: Text.ElideRight
                     }
                     Row {
+                        visible: !bar.oneLine
                         spacing: 6
                         StatusChip { id: chip; status: button.status }
                         Text {
@@ -140,6 +142,17 @@ Bevel {
                             elide: Text.ElideRight
                         }
                     }
+                }
+
+                PixelGlyph {
+                    id: glyph
+                    visible: bar.oneLine
+                    x: button.width - width - 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: button.status.toLowerCase().replace(" ", "-")
+                    // Needs input has no chip fill here; the pressed-in, tinted button carries it.
+                    color: button.status === "Working" ? Theme.workingText
+                        : button.status === "Needs input" ? Theme.text : Theme.quietText
                 }
 
                 // A bounce up into the headroom on each Alert, timed like the Dark Dock's Cards.

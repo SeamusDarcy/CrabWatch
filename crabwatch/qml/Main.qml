@@ -26,14 +26,17 @@ Window {
     readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : retroFull ? retroWindow.implicitWidth : 280
     readonly property int pinnedHeight: empty ? 44 : compact ? (Theme.retro ? 42 : 36) : retroFull ? retroWindow.implicitHeight
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
-    // Dock mode: Card, Crab, text and Media bar sizes for each Dock size.
+    // Dock mode: Card, Crab, text and Media bar sizes for each Dock size, and the Taskbar's task button widths and lines.
     readonly property var dockStyles: ({
         small:  { card: 40, subCard: 30, crab: 2, subCrab: 1, title: 12, text: 11, radius: 10,
-                  minWidth: 120, maxWidth: 280, media: 220, mediaHeight: 46, mediaCrab: 2, mediaTitle: 13, mediaGlyph: 14 },
+                  minWidth: 120, maxWidth: 280, media: 220, mediaHeight: 46, mediaCrab: 2, mediaTitle: 13, mediaGlyph: 14,
+                  task: 170, subTask: 120, lines: 1 },
         medium: { card: 50, subCard: 40, crab: 3, subCrab: 2, title: 14, text: 12, radius: 12,
-                  minWidth: 140, maxWidth: 320, media: 240, mediaHeight: 60, mediaCrab: 3, mediaTitle: 14, mediaGlyph: 16 },
+                  minWidth: 140, maxWidth: 320, media: 240, mediaHeight: 60, mediaCrab: 3, mediaTitle: 14, mediaGlyph: 16,
+                  task: 270, subTask: 160, lines: 2 },
         large:  { card: 64, subCard: 50, crab: 4, subCrab: 3, title: 16, text: 14, radius: 14,
-                  minWidth: 170, maxWidth: 380, media: 280, mediaHeight: 74, mediaCrab: 4, mediaTitle: 16, mediaGlyph: 18 }
+                  minWidth: 170, maxWidth: 380, media: 280, mediaHeight: 74, mediaCrab: 4, mediaTitle: 16, mediaGlyph: 18,
+                  task: 290, subTask: 180, lines: 2 }
     })
     readonly property var dockStyle: dockStyles[windowLayout.dockSize] || dockStyles.medium
 
