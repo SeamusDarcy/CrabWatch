@@ -80,4 +80,4 @@ venv/bin/python -m pytest
 
 MIT. See [LICENSE](LICENSE).
 
-The Retro themes use [W95FA](https://www.dafont.com/w95fa.font) by MadeByArne, under the SIL Open Font License 1.1 (`crabwatch/fonts/OFL.txt`).
+The Retro themes use [W95FA](https://www.dafont.com/w95fa.font) by MadeByArne, under the SIL Open Font License 1.1 (`crabwatch/fonts/OFL.txt`). To use another font in the Retro themes, set `"retro_font"` to a font file and `"retro_font_size"` to its pixel size in `~/.config/crabwatch/settings.json`.
