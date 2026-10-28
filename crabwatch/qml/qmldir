@@ -10,3 +10,5 @@ StatusChip 1.0 StatusChip.qml
 RetroText 1.0 RetroText.qml
 RetroMediaField 1.0 RetroMediaField.qml
 RetroWindow 1.0 RetroWindow.qml
+RetroMediaTray 1.0 RetroMediaTray.qml
+RetroTaskbar 1.0 RetroTaskbar.qml
