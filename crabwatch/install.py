@@ -6,6 +6,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from crabwatch import store
+
 EVENTS = [
     "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification",
     "SubagentStart", "SubagentStop", "Stop", "SessionEnd",
@@ -87,8 +89,7 @@ def _save(path, settings):
 def _write_if_changed(path, text):
     if path.exists() and path.read_text() == text:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    store.write_text(path, text)
 
 
 def main():

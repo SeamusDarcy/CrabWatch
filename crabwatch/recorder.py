@@ -9,7 +9,7 @@ from pathlib import Path
 from crabwatch import store
 from crabwatch.model import DONE, NEEDS_INPUT, WORKING, activity, ancestors
 
-RECENT = 5  # Activities kept for Window mode's Cards
+RECENT = 5  # the last few Activities kept per agent
 WAITING_ON_USER = {
     "permission_prompt", "agent_needs_input", "elicitation_dialog", "elicitation_url_dialog",
 }

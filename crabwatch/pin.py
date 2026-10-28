@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import NamedTuple
 
+from crabwatch import store
 from crabwatch.settings import DEFAULTS
 
 GROUP = "crabwatch"
@@ -101,7 +102,7 @@ def write_rule(path, rule):
         sections[GROUP] = [f"[{GROUP}]\n"] + [f"{k}={v}\n" for k, v in rule.items()]
     _set_order(general, order)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(line for lines in sections.values() for line in lines))
+    store.write_text(path, "".join(line for lines in sections.values() for line in lines))
 
 
 def _parse(text):

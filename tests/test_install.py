@@ -161,3 +161,21 @@ def test_install_and_uninstall_work_without_existing_settings(tmp_path):
     uninstall(settings, apps)
     assert json.loads(settings.read_text()) == {}
     uninstall(settings, apps)
+
+
+def test_rewriting_a_file_keeps_its_permissions_and_symlink(tmp_path):
+    from crabwatch import store
+
+    real = tmp_path / "dotfiles" / "settings.json"
+    real.parent.mkdir()
+    real.write_text("{}")
+    real.chmod(0o644)
+    link = tmp_path / "settings.json"
+    link.symlink_to(real)
+
+    store.write_text(link, '{"a": 1}')
+
+    assert link.is_symlink()
+    assert real.read_text() == '{"a": 1}'
+    assert real.stat().st_mode & 0o777 == 0o644
+    assert [p.name for p in real.parent.iterdir()] == ["settings.json"]  # no temp file left behind

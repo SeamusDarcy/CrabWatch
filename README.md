@@ -133,8 +133,8 @@ Optional:
 ## Install
 
 ```sh
-git clone https://github.com/SeamusDarcy/crabwatch.git
-cd crabwatch
+git clone https://github.com/SeamusDarcy/CrabWatch.git
+cd CrabWatch
 ./install.sh
 ```
 
@@ -202,4 +202,4 @@ Set `CRABWATCH_KWINRULESRC` to a file path to have the app write its window rule
 
 MIT. See [LICENSE](LICENSE).
 
-The Retro themes use [W95FA](https://www.dafont.com/w95fa.font) by MadeByArne, under the SIL Open Font License 1.1 (`crabwatch/fonts/OFL.txt`).
+The Retro themes use [W95FA](https://fontsarena.com) by Alina Sava (FontsArena.com), under the SIL Open Font License 1.1 (`crabwatch/fonts/OFL.txt`).
