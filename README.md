@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Crabwatch in its three themes side by side: Dark, Retro and Retro Dark, each listing several agents with their crabs, activity and status">
+  <img src="docs/screenshots/hero.png" alt="Crabwatch in its three themes side by side: Retro, Dark and Retro Dark, each listing several agents with their crabs, activity and status">
 </p>
 
 Crabwatch is a small always-on-top window for KDE Plasma on Wayland. Every Claude Code session running on your machine gets a row, and its subagents appear underneath. Each row shows an animated crab, what the agent is doing right now and its status, so you can tell which agents are working, which are waiting on you and which have finished without switching terminals. When an agent needs you, its crab bounces and a short sound plays. Click the row to jump to that session's terminal.
