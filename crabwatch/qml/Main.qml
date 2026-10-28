@@ -24,14 +24,14 @@ Window {
     Binding { target: Theme; property: "fontSource"; value: root.windowLayout.retroFont }
     Binding { target: Theme; property: "fontSize"; value: root.windowLayout.retroFontSize }
 
-    // Compact view: Crabs only, about 36px tall. Full view: 280px wide, scrolls after 8 Rows.
-    readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : retroFull ? retroWindow.implicitWidth : 280
+    // Compact view: Crabs only, about 36px tall. Full view: 336px wide, scrolls after 8 Rows.
+    readonly property int pinnedWidth: empty ? 48 : compact ? crabs.width + 24 : retroFull ? retroWindow.implicitWidth : 336
     readonly property int pinnedHeight: empty ? 44 : compact ? (Theme.retro ? 42 : 36) : retroFull ? retroWindow.implicitHeight
         : Math.min(rows.count, maxRows) * rowHeight + (mediaShown ? mediaBar.height + 1 : Theme.radius / 2) + Theme.radius / 2
     // Pinned mode keeps one window size, enough for the Full view at its tallest, and draws the panel in the
     // Pin's corner of it. Switching views or Agents coming and going then never resizes the window, which KWin
     // would place a moment later and so make the panel jump. Clicks outside the panel pass through (the mask).
-    readonly property int pinnedBoxWidth: Math.max(Theme.retro ? retroWindow.implicitWidth : 280, pinnedWidth)
+    readonly property int pinnedBoxWidth: Math.max(Theme.retro ? retroWindow.implicitWidth : 336, pinnedWidth)
     readonly property int pinnedBoxHeight: Math.max(Theme.retro ? retroWindow.maxHeight
         : maxRows * rowHeight + 31 + Theme.radius / 2, pinnedHeight)
     onPinnedWidthChanged: windowLayout.setPinnedSize(pinnedWidth, pinnedHeight)
@@ -319,7 +319,7 @@ Window {
                     celebrating: row.finished
                 }
                 Text {
-                    width: row.subagent ? 56 : 64
+                    width: row.subagent ? 64 : 72
                     visible: text !== ""
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.label
@@ -330,7 +330,7 @@ Window {
                     elide: Text.ElideRight
                 }
                 Text {
-                    width: 76
+                    width: 118
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.activity.replace(/^running /, "")  // the column is too narrow for the verb
                     textFormat: Text.PlainText

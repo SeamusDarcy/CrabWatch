@@ -56,9 +56,9 @@ Pick a theme under **Theme** in the right-click menu. The choice is saved.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/dark-full.png" width="280" alt="The Dark theme in the Full view"><br>Dark</td>
-    <td align="center"><img src="docs/screenshots/retro-full.png" width="280" alt="The Retro theme in the Full view, with a steel blue title bar and bevelled rows"><br>Retro</td>
-    <td align="center"><img src="docs/screenshots/retro-dark-full.png" width="280" alt="The Retro Dark theme in the Full view, on black surfaces"><br>Retro Dark</td>
+    <td align="center"><img src="docs/screenshots/dark-full.png" height="220" alt="The Dark theme in the Full view"><br>Dark</td>
+    <td align="center"><img src="docs/screenshots/retro-full.png" height="220" alt="The Retro theme in the Full view, with a steel blue title bar and bevelled rows"><br>Retro</td>
+    <td align="center"><img src="docs/screenshots/retro-dark-full.png" height="220" alt="The Retro Dark theme in the Full view, on black surfaces"><br>Retro Dark</td>
   </tr>
 </table>
 
